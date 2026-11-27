@@ -1,5 +1,5 @@
 import BaseRole from './role.base';
-const FSM = require('utils.fsm');
+import { FSM } from './utils.fsm';
 const simpleHarvesterStates = new FSM({
     COLLECTING: function () {
         if (this.creep.store.getFreeCapacity() === 0) {

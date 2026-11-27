@@ -2,31 +2,12 @@
 const movementManager = require('manager.movement');
 const { STORAGE_LINK_ID } = require('manager.link');
 const { LEAD_TIME_KEY, SPAWN_MANAGER_CONFIG } = require("spawn.constants")
-const roomCache = require('utils.RoomCache');
-const utilsRoomCache = require('./utils.RoomCache');
+import { LOGISTIC_SOURCE_PRIORITIES } from './constants';
+import roomCache from './utils.RoomCache';
 /*
 version 1.1.0
 - Added high priority for Storage Link emptying using room.memory.storageLinkId
 */
-const PRIORITIES = {
-    STORAGE_LINK: 105, // Υψηλότερη προτεραιότητα από Spawn/Extension για να αδειάζει αμέσως το δίκτυο
-    SPAWN_EXTENSION: 100,
-    DROP_ENERGY: 100,
-    SOURCE_CONTAINER: 90,
-    RECOVERY_CONTAINER: 85,
-    TOWER: 80,
-    RUIN: 80,
-    STORAGE_SOURCE: 76,
-    STORAGE_LINK_NORMAL: 75, // Backup priority
-    CONTROLLER_CONTAINER: 70,
-    LAB: 40,
-    TERMINAL_SOURCE: 40,
-    NUKER: 35,
-    FACTORY: 35,
-    POWER_SPAWN: 35,
-    STORAGE: 10,
-    TERMINAL: 5
-};
 
 const TARGET_FULL_PERCENT = {
     TERMINAL: 0.0,
@@ -38,13 +19,18 @@ const TARGET_FULL_PERCENT = {
     NUKER: 1.00,
     POWER_SPAWN: 1
 };
+interface LogisticDataForRoom {
+    energyTasks: ITask[],
+}
+interface ITask {
+    created: number,
+}
 
-const MIN_LIFE_TO_LIVE = SPAWN_MANAGER_CONFIG.DEFAULT_RETIREMENT_THRESHOLD + 10;
 const UPDATE_TASKS_INTERVAL = 2;
 
 const DROPPED_SOURCE_ENERGY_LIMIT = 200;
 const RUINS_SOURCE_ENERGY_LIMIT = 50;
-const logisticsManager = {
+const logisticsM = {
 
     init: function (roomName) {
         if (!Memory.rooms[roomName]) {
@@ -133,10 +119,10 @@ const logisticsManager = {
 
     findDeliveryTargets: function (room) {
         const targets = [];
-        const allStructures = roomCache.in(room.name).structures;
+        const allStructures: Structure[] = roomCache.in(room.name).structures;
 
 
-        allStructures.forEach(s => {
+        allStructures.forEach((s) => {
             const freeCapacity = s.store ? s.store.getFreeCapacity(RESOURCE_ENERGY) : 0;
             const energyAmount = s.store ? s.store[RESOURCE_ENERGY] : 0;
             const capacity = s.store ? s.store.getCapacity(RESOURCE_ENERGY) : 0;
@@ -147,31 +133,31 @@ const logisticsManager = {
             switch (s.structureType) {
                 case STRUCTURE_SPAWN:
                 case STRUCTURE_EXTENSION:
-                    priority = PRIORITIES.SPAWN_EXTENSION;
+                    priority = LOGISTIC_SOURCE_PRIORITIES.SPAWN_EXTENSION;
                     condition = freeCapacity > 0;
                     break;
                 case STRUCTURE_TOWER:
-                    priority = PRIORITIES.TOWER;
+                    priority = LOGISTIC_SOURCE_PRIORITIES.TOWER;
                     condition = energyAmount < capacity * TARGET_FULL_PERCENT.TOWER;
                     break;
                 case STRUCTURE_LAB:
-                    priority = PRIORITIES.LAB;
+                    priority = LOGISTIC_SOURCE_PRIORITIES.LAB;
                     condition = energyAmount < capacity * TARGET_FULL_PERCENT.LAB;
                     break;
                 case STRUCTURE_TERMINAL:
-                    priority = PRIORITIES.TERMINAL;
+                    priority = LOGISTIC_SOURCE_PRIORITIES.TERMINAL;
                     condition = energyAmount < capacity * TARGET_FULL_PERCENT.TERMINAL;
                     break;
                 case STRUCTURE_FACTORY:
-                    priority = PRIORITIES.FACTORY;
+                    priority = LOGISTIC_SOURCE_PRIORITIES.FACTORY;
                     condition = energyAmount < capacity * TARGET_FULL_PERCENT.FACTORY;
                     break;
                 case STRUCTURE_NUKER:
-                    priority = PRIORITIES.NUKER;
+                    priority = LOGISTIC_SOURCE_PRIORITIES.NUKER;
                     condition = energyAmount < capacity * TARGET_FULL_PERCENT.NUKER;
                     break;
                 case STRUCTURE_POWER_SPAWN:
-                    priority = PRIORITIES.POWER_SPAWN;
+                    priority = LOGISTIC_SOURCE_PRIORITIES.POWER_SPAWN;
                     condition = energyAmount < capacity * TARGET_FULL_PERCENT.POWER_SPAWN;
                     break;
                 default:
@@ -198,7 +184,7 @@ const logisticsManager = {
             targets.push({
                 id: controllerContainer.id,
                 type: 'controllerContainer',
-                priority: PRIORITIES.CONTROLLER_CONTAINER,
+                priority: LOGISTIC_SOURCE_PRIORITIES.CONTROLLER_CONTAINER,
                 obj: controllerContainer
             });
         }
@@ -220,7 +206,7 @@ const logisticsManager = {
                     {
                         id: energy.id,
                         type: 'dropped',
-                        priority: PRIORITIES.DROP_ENERGY,
+                        priority: LOGISTIC_SOURCE_PRIORITIES.DROP_ENERGY,
                         obj: energy
                     }));
         const ruins = cache.ruins.filter(r => r.store[RESOURCE_ENERGY] > RUINS_SOURCE_ENERGY_LIMIT);
@@ -229,7 +215,7 @@ const logisticsManager = {
                 {
                     id: ruin.id,
                     type: 'ruin',
-                    priority: PRIORITIES.RUIN,
+                    priority: LOGISTIC_SOURCE_PRIORITIES.RUIN,
                     obj: ruin
                 }));
 
@@ -239,7 +225,7 @@ const logisticsManager = {
                 {
                     id: storageLink.id,
                     type: storageLink.structureType.toLowerCase(),
-                    priority: PRIORITIES.STORAGE_LINK,
+                    priority: LOGISTIC_SOURCE_PRIORITIES.STORAGE_LINK,
                     obj: storageLink
                 });
         }
@@ -250,7 +236,7 @@ const logisticsManager = {
                     {
                         id: s.id,
                         type: s.structureType.toLowerCase(),
-                        priority: PRIORITIES.SOURCE_CONTAINER,
+                        priority: LOGISTIC_SOURCE_PRIORITIES.SOURCE_CONTAINER,
                         obj: s
                     });
             }
@@ -260,7 +246,8 @@ const logisticsManager = {
             sources.push(
                 {
                     id: recoveryContainer.id,
-                    type: recoveryContainer.structureType.toLowerCase(), priority: PRIORITIES.RECOVERY_CONTAINER,
+                    type: recoveryContainer.structureType.toLowerCase(),
+                    priority: LOGISTIC_SOURCE_PRIORITIES.RECOVERY_CONTAINER,
                     obj: recoveryContainer
                 });
         }
@@ -271,7 +258,7 @@ const logisticsManager = {
                 {
                     id: terminal.id,
                     type: terminal.structureType.toLowerCase(),
-                    priority: PRIORITIES.TERMINAL_SOURCE,
+                    priority: LOGISTIC_SOURCE_PRIORITIES.TERMINAL_SOURCE,
                     obj: terminal
                 }
             );
@@ -281,7 +268,7 @@ const logisticsManager = {
                 {
                     id: room.storage.id,
                     type: 'storage',
-                    priority: PRIORITIES.STORAGE_SOURCE,
+                    priority: LOGISTIC_SOURCE_PRIORITIES.STORAGE_SOURCE,
                     obj: room.storage
                 });
         }
@@ -289,7 +276,7 @@ const logisticsManager = {
         return sources.sort((a, b) => b.priority - a.priority);
     },
 
-    findCleanupSources: function (room) {
+    findCleanupSources: function (room: Room) {
         const sources = [];
 
 
@@ -299,7 +286,7 @@ const logisticsManager = {
         return sources.sort((a, b) => b.priority - a.priority);
     },
 
-    createTask: function (roomName, source, target, taskType) {
+    createTask: function (roomName: string, source, target, taskType) {
         return {
             id: `${source.id}-${target.id}-${Game.time}`,
             room: roomName,
@@ -314,7 +301,7 @@ const logisticsManager = {
     },
 
 
-    manageHaulers: function (room, roomMemory) {
+    manageHaulers: function (room: Room, roomMemory: RoomMemory) {
         const roomName = room.name;
         const haulers = _.filter(roomCache.in(roomName).myCreeps, creep =>
             creep.memory.role === 'hauler' &&
@@ -415,7 +402,7 @@ const logisticsManager = {
         return bestTask;
     },
 
-    validateTask: function (task) {
+    validateTask: function (task: ITask) {
         const source = Game.getObjectById(task.sourceId);
         const target = Game.getObjectById(task.targetId);
 
@@ -427,34 +414,10 @@ const logisticsManager = {
 
         return hasEnergy && canAcceptEnergy;
     },
-    /**
-             * Εκτελείται μία φορά όταν το creep φτάσει στη θέση του.
-             */
-    initialiseLifecycle: function (creep) {
+
+    runHaulerWithTask: function (creep: Creep, assignment) {
 
 
-        if (creep.memory.init === true) {
-            creep.memory[LEAD_TIME_KEY] = this.getSpawningDuration(creep) + 30;
-            delete creep.memory.init;
-        }
-    },
-    /**
-     * Υπολογίζει πόσα ticks χρειάστηκαν για την κατασκευή του Creep.
-     * @returns {number} Ο συνολικός χρόνος σε ticks (body length * 3).
-     */
-    getSpawningDuration(creep) {
-        if (!creep || !creep.body) return 0;
-        // Το CREEP_SPAWN_TIME είναι συνήθως 3, αλλά καλό είναι να το έχουμε ως global constant
-        const spawnTimeConstant = (typeof CREEP_SPAWN_TIME !== 'undefined') ? CREEP_SPAWN_TIME : 3;
-        return creep.body.length * spawnTimeConstant;
-    },
-    runHaulerWithTask: function (creep, assignment) {
-        if (creep.ticksToLive < MIN_LIFE_TO_LIVE) {
-            // Αν ο hauler έχει λίγη ζωή, του αναθέτουμε να πάει για ανακύκλωση αντί να ξεκινήσει νέο task
-            creep.memory.role = "to_be_recycled";
-            return;
-        }
-        this.initialiseLifecycle(creep);
 
         if (!assignment) {
             //TODO να πηγαίνει στην άκρη, εφόσον χρειάζεται για να μην ενοχλεί.
@@ -470,8 +433,8 @@ const logisticsManager = {
         }
     },
 
-    collectFromSource: function (creep, assignment) {
-        const source = Game.getObjectById(assignment.sourceId);
+    collectFromSource: function (creep: Creep, assignment) {
+        const source = Game.getObjectById(assignment.sourceId) as Structure;
 
         if (!source) {
             this.completeTask(creep);
@@ -495,7 +458,7 @@ const logisticsManager = {
 
                 this.completeTask(creep);
             }
-            // FEATURE: Scavenge adjacent structures/piles if hauler has free space left
+
             if (creep.store.getFreeCapacity(RESOURCE_ENERGY) > 0) {
                 // creep.say("I am hungry");
                 const adjacentStructures = creep.pos.findInRange(FIND_STRUCTURES, 1, {
@@ -631,5 +594,55 @@ const logisticsManager = {
         });
     }
 };
+export class logisticManager {
+    public info: { [roomName: string]: LogisticDataForRoom };
+    public run(roomName: string) {
+        this.init(roomName);
 
-module.exports = logisticsManager;
+        const room = Game.rooms[roomName];
+        if (!room) return;
+
+        if (Game.time % UPDATE_TASKS_INTERVAL === 0) {
+            this.updateEnergyTasks(roomName);
+        }
+
+        this.manageHaulers(room, roomMemory);
+
+        if (Game.time % 30 === 0) {
+            this.cleanUpReservations(roomName);
+            this.cleanupTasks(roomName);
+        }
+        return;
+    }
+    private cleanupTasks(roomName: string) {
+        const now = Game.time;
+        this.info[roomName].energyTasks = this.info[roomName].energyTasks.filter((task: ITask) => (now - task.created) < 50);
+    }
+    private cleanUpReservations(roomName: string) {
+
+    }
+    private updateEnergyTasks(roomName: string) {
+
+    }
+    private init(RoomName: string) {
+        if (!this.info[RoomName]) {
+            this.info[RoomName] = {
+                energyTasks: [],
+            };
+        }
+    }
+
+    private cleanupReservations(roomMemory: RoomMemory) {
+        const reservations = roomMemory.taskReservations;
+        const now = Game.time;
+
+        for (const taskId in reservations) {
+            const reservation = reservations[taskId];
+            if (now - reservation.reservedAt > 100 || !Game.creeps[reservation.haulerName]) {
+                delete reservations[taskId];
+            }
+        }
+        return;
+    } // end of cleanUpReservation
+} // emd of class 
+export default new logisticManager;

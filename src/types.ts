@@ -109,4 +109,9 @@ declare global {
         }
         addedAt: number;
     }  // end of interface SpawnRequest
+    export interface ITask {
+        sourceId: Id,
+        targetId: Id,
+        sourceType,
+    }
 } // end of globalDeclaration

@@ -244,3 +244,22 @@ export const POPULATION_GLOBAL_CONFIG = {
    ROOM_LEVEL_KEY: "level"
 
 }
+export const LOGISTIC_SOURCE_PRIORITIES = {
+   STORAGE_LINK: 105, // Υψηλότερη προτεραιότητα από Spawn/Extension για να αδειάζει αμέσως το δίκτυο
+   SPAWN_EXTENSION: 100,
+   DROP_ENERGY: 100,
+   SOURCE_CONTAINER: 90,
+   RECOVERY_CONTAINER: 85,
+   TOWER: 80,
+   RUIN: 80,
+   STORAGE_SOURCE: 76,
+   STORAGE_LINK_NORMAL: 75, // Backup priority
+   CONTROLLER_CONTAINER: 70,
+   LAB: 40,
+   TERMINAL_SOURCE: 40,
+   NUKER: 35,
+   FACTORY: 35,
+   POWER_SPAWN: 35,
+   STORAGE: 10,
+   TERMINAL: 5
+};

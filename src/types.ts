@@ -4,6 +4,7 @@ import { constant } from "lodash";
 import { EXPANSION, ROLES, POPULATION_GLOBAL_CONFIG } from "./constants";
 import { RoomCacheData, World } from "./utils.RoomCache";
 import { MEMORY_KEYS as CONSTRUCTION_MEMORY_KEYS } from "./manager.construction";
+import { ITask } from "./manager.logistics";
 declare global {
     interface Memory {
         expansionCheckTime?: number;
@@ -45,6 +46,7 @@ declare global {
         sourceId?: Id<Source>;
         mineralId?: Id<Mineral>;
         working?: boolean;
+        task?: ITask,
         _lastPos?: {
             x: number;
             y: number;
@@ -109,9 +111,5 @@ declare global {
         }
         addedAt: number;
     }  // end of interface SpawnRequest
-    export interface ITask {
-        sourceId: Id,
-        targetId: Id,
-        sourceType,
-    }
+
 } // end of globalDeclaration

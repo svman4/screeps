@@ -244,22 +244,40 @@ export const POPULATION_GLOBAL_CONFIG = {
    ROOM_LEVEL_KEY: "level"
 
 }
-export const LOGISTIC_SOURCE_PRIORITIES = {
-   STORAGE_LINK: 105, // Υψηλότερη προτεραιότητα από Spawn/Extension για να αδειάζει αμέσως το δίκτυο
-   SPAWN_EXTENSION: 100,
-   DROP_ENERGY: 100,
-   SOURCE_CONTAINER: 90,
-   RECOVERY_CONTAINER: 85,
-   TOWER: 80,
-   RUIN: 80,
-   STORAGE_SOURCE: 76,
-   STORAGE_LINK_NORMAL: 75, // Backup priority
-   CONTROLLER_CONTAINER: 70,
-   LAB: 40,
-   TERMINAL_SOURCE: 40,
-   NUKER: 35,
-   FACTORY: 35,
-   POWER_SPAWN: 35,
-   STORAGE: 10,
-   TERMINAL: 5
+export const LOGISTIC = {
+   SOURCE_PRIORITIES: {
+      STORAGE_LINK: 105, // Υψηλότερη προτεραιότητα από Spawn/Extension για να αδειάζει αμέσως το δίκτυο
+      SPAWN_EXTENSION: 100,
+      DROP_ENERGY: 100,
+      SOURCE_CONTAINER: 90,
+      RECOVERY_CONTAINER: 85,
+      TOWER: 80,
+      RUIN: 80,
+      STORAGE_SOURCE: 76,
+      STORAGE_LINK_NORMAL: 75, // Backup priority
+      CONTROLLER_CONTAINER: 70,
+      LAB: 40,
+      TERMINAL_SOURCE: 40,
+      NUKER: 35,
+      FACTORY: 35,
+      POWER_SPAWN: 35,
+      STORAGE: 10,
+      TERMINAL: 5
+   },
+
+   TARGET_FULL_PERCENT: {
+      TERMINAL: 0.0,
+      STORAGE: 0.8,
+      TOWER: 0.8,
+      CONTROLLER_CONTAINER: 0.6,
+      FACTORY: 1.00,
+      LAB: 1.00,
+      NUKER: 1.00,
+      POWER_SPAWN: 1
+   },
+   UPDATE_TASKS_INTERVAL: 2,
+   TASK_MAX_AGE_TICKS: 50,
+   DROPPED_SOURCE_ENERGY_LIMIT: 200,
+   RUINS_SOURCE_ENERGY_LIMIT: 50,
+
 };

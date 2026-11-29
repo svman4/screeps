@@ -1,36 +1,181 @@
-import BaseRole from "./role.base";
+
 import { FSM } from "./utils.fsm";
 import { SPAWN_CONSTANTS } from './constants';
+import { ITask } from "./manager.logistics";
+import logisticManager from "./manager.logistics";
+
+import debugConsole from "./utils.debugConsole";
+import MovementManager from "./manager.movement";
+
 
 
 const haulerStates = new FSM({
    INITIALISE_LIFE_CYCLE: function (this: Hauler) {
+      // Καλείται μόνο την πρώτη φορά για την αρχικοποίηση του hauler.
       if (this.creep.memory.init === true) {
          this.creep.memory[SPAWN_CONSTANTS.LEAD_TIME_KEY] = this.getSpawningDuration(this.creep) + 30;
          delete this.creep.memory.init;
       }
-      haulerStates.transition(this, "FIND_TASK", this.creep.memory);
-
+      haulerStates.transition(this, "IDLE", this.creep.memory);
    },
-   FIND_TASK: function (this: Hauler) {
+   /**
+    * Μόνο όταν δεν έχει κάποιο task για εκτέλεση.
+    * @param this 
+    */
+   IDLE: function (this: Hauler) {
+      let task = logisticManager.getNewTask(
+         this.creep.memory.homeRoom,
+         this.creep.store.getCapacity(),
+         this.creep.store.getUsedCapacity()) as ITask;
       //TODO εφόσον δε βρει task τότε να πηγαίνει εκτός δρόμου ώστε να μην ενοχλεί.
+      if (task) {
+         // Έχουμε task.
+         this.creep.memory.task = task;
+         haulerStates.transition(this, "MOVING_TO_SOURCE", this.creep.memory);
 
+      }
+   },
+   MOVING_TO_SOURCE: function (this: Hauler) {
+      let task = this.creep.memory.task;
+      if (!task) {
+         // Δεν υπάρχει task στη μνήμη οπότε μεταφερόμαστε στο idle.
+         haulerStates.transition(this, "IDLE", this.creep.memory);
+         return;
+      }
+      if (!task.sourceId) {
+         // δεν υπάρχει sourceId στο task. Ή δεν χρειάζεται ή υπάρχει κάποιο πρόβλημα. 
+         this.handleMissingOrEmptySource(task);
+         return;
+      }
+      const source = task.sourceId ? Game.getObjectById(task.sourceId) : null;
 
+      if (!source) {
+         debugConsole.debugText("Hauler", `${task.id} source id : ${task.sourceId} not found`);
+         this.handleMissingOrEmptySource(task);
+         return;
+      }
+      const storeOwner = source as AnyStoreStructure | Tombstone | Ruin;
+      if (source instanceof Resource) {
+         const resourceSource = source as Resource;
+         if (resourceSource.resourceType !== task.resourceType || resourceSource.amount === 0) {
+            debugConsole.debugText("Hauler", `${task.id} resource id : ${task.sourceId} is empty or different type`);
+            this.handleMissingOrEmptySource(task);
+            return;
+         }
+      } else if (storeOwner.store && storeOwner.store.getUsedCapacity(task.resourceType) === 0) {
+         debugConsole.debugText("Hauler", `${task.id} source id : ${task.sourceId} is empty.`);
+         this.handleMissingOrEmptySource(task);
+         return;
+      }
+      if (this.creep.pos.inRangeTo(storeOwner, 1) === false) {
+         // Δεν έχουμε φτάσει ακόμα στο source.
+         MovementManager.smartMove(this.creep, storeOwner, 1);
+         // TODO μήπως να κοιτάμε αν υπάρχει πηγή γύρω μας την ώρα που περπατάμε;
+         return;
+      } else {
+         haulerStates.transition(this, "COLLECTING", this.creep.memory);
+      }
 
+   }, // end of MOVING_TO_SOURCE
+   COLLECTING: function (this: Hauler) {
+      // Για να είναι εδώ σημαίνει πως είμαστε ήδη δίπλα στη πηγή του task.
+      let task = this.creep.memory.task;
 
-
-      if (this.creep.store[RESOURCE_ENERGY] === 0) {
-         haulerStates.transition(this, 'COLLECTING', this.creep.memory);
+      if (!task) {
+         // Δεν υπάρχει task στη μνήμη οπότε μεταφερόμαστε στο idle.
+         haulerStates.transition(this, "IDLE", this.creep.memory);
          return;
       }
 
-   }
+      const freeCapacity = this.creep.store.getFreeCapacity(task.resourceType);
+      if (freeCapacity === 0) {
+         // O Hauler εχει γεμίσει ξεκινάμε τη διαδρομή για το target.
+         haulerStates.transition(this, "MOVING_TO_TARGET", this.creep.memory);
+         return;
+      }
+
+      if (!task.sourceId) {
+         // δεν υπάρχει sourceId στο task. Ή δεν χρειάζεται ή υπάρχει κάποιο πρόβλημα. 
+         this.handleMissingOrEmptySource(task);
+         return;
+      }
+      const source = task.sourceId ? Game.getObjectById(task.sourceId) : null;
+
+      if (!source) {
+         debugConsole.debugText("Hauler", `${task.id} source id : ${task.sourceId} not found`);
+         this.handleMissingOrEmptySource(task);
+         return;
+      }
+
+      // Αν για οποιονδήποτε λόγο βγήκε εκτός εμβέλειας 1, ξαναγυρνάει σε μετακίνηση.
+      if (!this.creep.pos.isNearTo((source as Structure).pos)) {
+         haulerStates.transition(this, "MOVING_TO_SOURCE", this.creep.memory);
+         return;
+      }
+      let availableInSource = 0;
+      if (source instanceof Resource) {
+         if (source.resourceType !== task.resourceType) {
+            this.handleMissingOrEmptySource(task);
+            return;
+         }
+         availableInSource = source.amount;
+      } else if (hasStore(source)) {
+         availableInSource = source.store.getUsedCapacity(task.resourceType) ?? 0;
+      } else {
+         debugConsole.debugText("Hauler", `${task.id} source id : ${task.sourceId} cannot be collected from.`);
+         this.handleMissingOrEmptySource(task);
+         return;
+      }
+
+      if (availableInSource <= 0) {
+         debugConsole.debugText("Hauler", `${task.id} source id : ${task.sourceId} is empty during COLLECTING.`);
+         this.handleMissingOrEmptySource(task);
+         return;
+      }
+      const currentCarried = this.creep.store.getUsedCapacity(task.resourceType) ?? 0;
+      const remainingForTask = Math.max(0, task.amount - currentCarried);
+      const amountToCollect = Math.min(freeCapacity, remainingForTask, availableInSource);
+
+      if (amountToCollect <= 0) {
+         haulerStates.transition(this, "MOVING_TO_TARGET", this.creep.memory);
+         return;
+      }
+
+      const result =
+         source instanceof Resource
+            ? this.creep.pickup(source)
+            : this.creep.withdraw(source as AnyStoreStructure, task.resourceType, amountToCollect);
+
+
+      if (result === OK) {
+         const willBeFull = freeCapacity - amountToCollect <= 0;
+         const willCompleteTaskAmount = currentCarried + amountToCollect >= task.amount;
+         if (willBeFull || willCompleteTaskAmount) {
+            haulerStates.transition(this, "MOVING_TO_TARGET", this.creep.memory);
+         }
+         return;
+      }
+
+      if (result === ERR_NOT_ENOUGH_RESOURCES) {
+         this.handleMissingOrEmptySource(task);
+         return;
+      }
+
+      if (result === ERR_FULL) {
+         haulerStates.transition(this, "MOVING_TO_TARGET", this.creep.memory);
+         return;
+      }
+
+
+   }, // end of COLLECTING
+   MOVE_TO_TARGET: function (this: Hauler) {
+
+   }, // end of MOVE_TO_TARGET
+
 }); // end of builderStates
 
 export class Hauler {
    public creep: Creep;
-
-
    /**
         * Υπολογίζει πόσα ticks χρειάστηκαν για την κατασκευή του Creep.
         * @returns {number} Ο συνολικός χρόνος σε ticks (body length * 3).
@@ -42,6 +187,7 @@ export class Hauler {
       return creep.body.length * spawnTimeConstant;
    }
    public run(creep: Creep) {
+      if (creep.spawning) return;
       this.creep = creep;
       if (creep.ticksToLive < this.creep.memory[SPAWN_CONSTANTS.LEAD_TIME_KEY]) {
          // Αν ο hauler έχει λίγη ζωή, του αναθέτουμε να πάει για ανακύκλωση αντί να ξεκινήσει νέο task
@@ -51,6 +197,20 @@ export class Hauler {
 
 
       haulerStates.run(this, "INITIALISE_LIFE_CYCLE", creep.memory);
-   }
+   } // end of run
+
+   protected handleMissingOrEmptySource(task: ITask) {
+      if (this.creep.store.getUsedCapacity(task.resourceType) > 0) {
+         haulerStates.transition(this, "MOVING_TO_TARGET", this.creep.memory);
+      } else {
+         delete this.creep.memory.task;
+         haulerStates.transition(this, "IDLE", this.creep.memory);
+      }
+   } // end of handleMissingOrEmptySource
 } // end of class
 export default new Hauler()
+
+type StoreCapableSource = AnyStoreStructure | Tombstone | Ruin;
+const hasStore = (obj: _HasId): obj is StoreCapableSource => {
+   return "store" in obj && (obj as { store?: unknown }).store != null;
+};

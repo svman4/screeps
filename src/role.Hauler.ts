@@ -1,7 +1,7 @@
 
 import { FSM } from "./utils.fsm";
 import { SPAWN_CONSTANTS } from './constants';
-import { ITask } from "./manager.logistics";
+import { ITask, ITaskTarget } from "./manager.logistics";
 import logisticManager from "./manager.logistics";
 
 import debugConsole from "./utils.debugConsole";
@@ -168,9 +168,125 @@ const haulerStates = new FSM({
 
 
    }, // end of COLLECTING
-   MOVE_TO_TARGET: function (this: Hauler) {
+   MOVING_TO_TARGET: function (this: Hauler) {
+      let task = this.creep.memory.task;
+      const carriedAmount = this.creep.store.getUsedCapacity(task.resourceType) ?? 0;
+      if (carriedAmount <= 0) {
+         delete this.creep.memory.task;
+         haulerStates.transition(this, "IDLE", this.creep.memory);
+         return;
+      }
+      if (!task) {
+         // Δεν υπάρχει task στη μνήμη οπότε μεταφερόμαστε στο idle.
+         haulerStates.transition(this, "IDLE", this.creep.memory);
+         return;
+      }
 
+      if (task.targets && task.targets.length === 0) {
+         // Δεν έχει άλλο προορισμό, επιστρέφουμε σε idle για νέο task.
+         haulerStates.transition(this, "IDLE", this.creep.memory);
+         return;
+      }
+
+      let targetStructure: AnyStoreStructure | null = null;
+      let foundValidTarget: boolean = false;
+
+      do {
+         if (task.targets.length === 0) {
+            // δεν έχει προορισμούς οπότε κλείνει ο βρόγχος.
+            break;
+         }
+         const currentTarget: ITaskTarget = task.targets[0];
+
+         if (!currentTarget || !currentTarget.targetId) {
+            task.targets.shift();
+            continue;
+         }
+         const obj = Game.getObjectById(currentTarget.targetId);
+         if (!obj || !hasStore(obj)) {
+            task.targets.shift();
+            continue;
+         }
+
+         const storeObj = obj as AnyStoreStructure;
+         const targetFreeCapacity = storeObj.store.getFreeCapacity(task.resourceType);
+         if (targetFreeCapacity === null || targetFreeCapacity <= 0) {
+            task.targets.shift();
+            continue;
+         }
+         targetStructure = storeObj;
+         foundValidTarget = true;
+      } while (task.targets.length > 0 && !foundValidTarget);
+      if (!foundValidTarget || !targetStructure) {
+         delete this.creep.memory.task;
+         haulerStates.transition(this, "IDLE", this.creep.memory);
+         return;
+      }
+      if (!this.creep.pos.inRangeTo(targetStructure, 1)) {
+         MovementManager.smartMove(this.creep, targetStructure, 1);
+         return;
+      }
+
+      haulerStates.transition(this, "DELIVERING", this.creep.memory);
    }, // end of MOVE_TO_TARGET
+   DELIVERING: function (this: Hauler) {
+      let task = this.creep.memory.task;
+
+      if (!task) {
+         // Δεν υπάρχει task στη μνήμη οπότε μεταφερόμαστε στο idle.
+         haulerStates.transition(this, "IDLE", this.creep.memory);
+         return;
+      }
+      if (task.targets && task.targets.length === 0) {
+         // Δεν έχει άλλο προορισμό, επιστρέφουμε σε idle για νέο task.
+         haulerStates.transition(this, "IDLE", this.creep.memory);
+         return;
+      }
+      const currentTaskTarget = task.targets[0];
+      const targetStructure = Game.getObjectById(currentTaskTarget.targetId) as AnyStoreStructure;
+      if (!targetStructure) {
+         task.targets.shift();
+         haulerStates.transition(this, "MOVING_TO_TARGET", this.creep.memory);
+         return;
+      }
+      const targetFreeCapacity = targetStructure.store.getFreeCapacity(task.resourceType);
+      if (targetFreeCapacity <= 0) {
+         // O στόχος γέμισε με άλλο τρόπο, τον ακυρώνουμε
+         task.targets.shift();
+         haulerStates.transition(this, "MOVING_TO_TARGET", this.creep.memory);
+         return;
+      }
+      if (!this.creep.pos.isNearTo(targetStructure)) {
+         // Εφόσον δεν είναι δίπλα στο στόχο, πάμε σε MOVING_TO_TARGET για να πλησιάσουμε.
+         haulerStates.transition(this, "MOVING_TO_TARGET", this.creep.memory);
+         return;
+      }
+      let carriedAmount = this.creep.store.getUsedCapacity(task.resourceType);
+      const amountToTransfer = Math.min(carriedAmount, targetFreeCapacity, currentTaskTarget.amount);
+      const result = this.creep.transfer(targetStructure, task.resourceType, amountToTransfer);
+      if (result === OK) {
+         currentTaskTarget.amount -= amountToTransfer;
+         if (currentTaskTarget.amount <= 0) {
+            task.targets.shift();
+         }
+         carriedAmount -= amountToTransfer;
+         if (carriedAmount <= 0) {
+            delete this.creep.memory.task;
+            haulerStates.transition(this, "IDLE", this.creep.memory);
+            return;
+         }
+         if (task.targets.length > 0) {
+            haulerStates.transition(this, "MOVING_TO_TARGET", this.creep.memory);
+         }
+         return;
+      }
+      if (result === ERR_FULL) {
+         task.targets.shift();
+         haulerStates.transition(this, "MOVING_TO_TARGET", this.creep.memory);
+         return;
+      }
+      debugConsole.debugText("Hauler", `${task.id} unexpected transfer result ${result} to target ${currentTaskTarget.targetId}.`);
+   }, // end of DELIVERING
 
 }); // end of builderStates
 
@@ -182,7 +298,7 @@ export class Hauler {
         */
    protected getSpawningDuration(creep: Creep): number {
       if (!creep || !creep.body) return 0;
-      // Το CREEP_SPAWN_TIME είναι συνήθως 3, αλλά καλό είναι να το έχουμε ως global constant
+
       const spawnTimeConstant = (typeof CREEP_SPAWN_TIME !== 'undefined') ? CREEP_SPAWN_TIME : 3;
       return creep.body.length * spawnTimeConstant;
    }

@@ -34,7 +34,7 @@ export interface ITask {
     /** Αναγνωριστικό της πηγής παραλαβής (`null` όταν ο hauler έχει ήδη φορτίο και πάει μόνο για παράδοση). */
     sourceId?: Id<_HasId> | null;
     /** Λίστα στόχων παράδοσης και των αντίστοιχων δεσμευμένων ποσοτήτων τους. */
-    targetId: ITaskTarget[];
+    targets: ITaskTarget[];
     /** Τύπος πόρου προς μεταφορά (π.χ. `RESOURCE_ENERGY`). */
     resourceType: ResourceConstant;
     /** Συνολική ποσότητα πόρου που αφορά το task. */
@@ -66,7 +66,7 @@ export class logisticManager {
             id: `task-${roomName}-${Game.time}`,
             created: Game.time,
             sourceId: hasCargo ? null : placeholderSourceId,
-            targetId: [
+            targets: [
                 {
                     targetId: placeholderTargetId,
                     amount: taskAmount

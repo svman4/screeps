@@ -28,4 +28,4 @@ class Claimer extends BaseRole {
         this.creep.suicide();
     }
 }
-module.exports = Claimer;
+export default Claimer;

@@ -199,6 +199,7 @@ export const SPAWN_CONSTANTS = {
    },
    NEED_REPLACEMENT_FLAG: "needReplacementFlag",
    LEAD_TIME_KEY: "leadTime",
+   UPGRADER_LIMIT: 5,
 
 
    SPAWN_MANAGER_CONFIG: {

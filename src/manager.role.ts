@@ -1,22 +1,22 @@
-import simpleHarvester = require("./role.simpleHarvester");
+import simpleHarvester from "./role.simpleHarvester";
 import Upgrader from "./role.upgrader";
-import staticHarvester = require("./role.staticHarvester");
-import builder = require("./role.builder");
-import claimer = require("./role.claimer");
-import { Scout } from "./role.scout";
-import supporter = require("./role.supporter");
+import staticHarvester from "./role.staticHarvester";
+import builder from "./role.builder";
+import claimer from "./role.claimer";
+import Scout from "./role.scout";
+import supporter from "./role.supporter";
 import lDHarvester from "./role.lDHarvester";
-import miner = require("./role.miner");
-import recycleCreep = require("./role.recycleCreep");
-import roomCacheClass = require("./utils.RoomCache");
+import miner from "./role.miner";
+import recycleCreep from "./role.recycleCreep";
+import roomCache from "./utils.RoomCache";
 import { ROLES } from "./constants";
-const roomCache = roomCacheClass as any;
+
 /**
  * Βασικό συμβόλαιο που πρέπει να υλοποιεί κάθε κλάση ρόλου creep.
  */
 export interface ICreepRole {
     run(): void;
-    manageLifecycle(recoveryContainerId?: string): void;
+    manageLifecycle(recoveryContainerId?: StructureContainer): void;
 }
 
 /**
@@ -51,7 +51,7 @@ export class RoleManager {
     /**
      * Εκτελεί τη λογική ρόλου και τη διαχείριση κύκλου ζωής για όλα τα creeps που δεν κάνουν spawn.
      */
-    public run = (): void => {
+    public run(): void {
         for (const name in Game.creeps) {
             const creep = Game.creeps[name];
             if (!creep || creep.spawning) {
@@ -77,4 +77,4 @@ export class RoleManager {
             }
         }
     };
-}
+} // end of RoleManager

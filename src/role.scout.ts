@@ -47,3 +47,4 @@ export class Scout extends BaseRole {
         this.creep.suicide();
     } // end of run
 } // end of Scout
+export default Scout;

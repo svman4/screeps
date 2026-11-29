@@ -12,11 +12,11 @@
  * 1.1.0: Μετονομασία manageLifecycle & getRetirementThreshold.
  */
 
-const movementManager = require('./manager.movement');
-const { LEAD_TIME_KEY, SPAWN_MANAGER_CONFIG } = require("spawn.constants")
+import movementManager from './manager.movement';
+import { LEAD_TIME_KEY, SPAWN_MANAGER_CONFIG } from "./spawn.constants";
 import { ICreepRole } from "./manager.role";
-import roomCacheClass = require("./utils.RoomCache");
-const roomCache = roomCacheClass as any;
+import roomCache from "./utils.RoomCache";
+
 
 abstract class BaseRole implements ICreepRole {
     public creep: Creep;
@@ -191,10 +191,12 @@ abstract class BaseRole implements ICreepRole {
      * @returns {boolean}
      */
     getAnyMineralFromContainers() {
-        const containers: StructureContainer[] = roomCache.in(this.creep.room.name).containers.filter(
-            (s: { store: { [x: string]: number; }; }) =>
-                Object.keys(s.store).some(res => res !== RESOURCE_ENERGY && s.store[res as ResourceConstant] > 0)
-        );
+        const containers: StructureContainer[] = roomCache.
+            in(this.creep.room.name).
+            containers.filter(
+                (s: StructureContainer) =>
+                    Object.keys(s.store).some(res => res !== RESOURCE_ENERGY && s.store[res as ResourceConstant] > 0)
+            );
         const target = this.creep.pos.findClosestByRange(containers);
 
         if (target) {

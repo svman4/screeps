@@ -37,4 +37,4 @@ class To_be_recycled extends BaseRole {
         this.creep.suicide();
     }
 }
-module.exports = To_be_recycled;
+export default To_be_recycled

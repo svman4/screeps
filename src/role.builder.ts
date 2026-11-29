@@ -36,4 +36,4 @@ class Builder extends BaseRole {
 
     } //end of run
 }
-module.exports = Builder;
+export default Builder;

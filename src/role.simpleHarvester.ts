@@ -28,4 +28,4 @@ class SimpleHarvester extends BaseRole {
         simpleHarvesterStates.run(this, 'COLLECTING', this.creep.memory);
     }
 }
-module.exports = SimpleHarvester;
+export default SimpleHarvester;

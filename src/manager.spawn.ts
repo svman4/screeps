@@ -23,8 +23,7 @@ import debugConsole from "./utils.debugConsole";
 import { SpawnQueue } from './spawn.SpawnQueue';
 import { PopulationManager } from "./spawn.populationManager";
 
-import { ROLES, POPULATION_GLOBAL_CONFIG, PRIORITY, SPAWN_MANAGER_CONFIG, NEED_REPLACEMENT_FLAG, LEAD_TIME_KEY } from './spawn.constants';
-const UPGRADER_LIMIT = 5;
+import { ROLES, SPAWN_CONSTANTS, POPULATION_GLOBAL_CONFIG } from "./constants";
 import roomCache from './utils.RoomCache';
 import * as _ from "lodash";
 
@@ -41,7 +40,7 @@ class SpawnManager {
      */
     run(): void {
         this.cleanup();
-        if (Game.time % SPAWN_MANAGER_CONFIG.POPULATION_LIMIT_REFRESH_RATE === 0) {
+        if (Game.time % SPAWN_CONSTANTS.SPAWN_MANAGER_CONFIG.POPULATION_LIMIT_REFRESH_RATE === 0) {
 
             this.queue.cleanStaleRequests();
         }
@@ -118,7 +117,7 @@ class SpawnManager {
      */
     checkRoomNeeds(roomName: string): void {
         // Ενημέρωση των ορίων (limits) βάσει της τρέχουσας κατάστασης του δωματίου
-        if (Game.time % SPAWN_MANAGER_CONFIG.POPULATION_LIMIT_REFRESH_RATE === 0 || !Memory.rooms[roomName][POPULATION_GLOBAL_CONFIG.MEMORY_KEY]) {
+        if (Game.time % SPAWN_CONSTANTS.SPAWN_MANAGER_CONFIG.POPULATION_LIMIT_REFRESH_RATE === 0 || !Memory.rooms[roomName][POPULATION_GLOBAL_CONFIG.MEMORY_KEY]) {
             // Κάθε 50tick ή αν δεν υπάρχει πληθυσμός.
 
             this.populationManager.updateRoomLimits(roomName);
@@ -157,7 +156,7 @@ class SpawnManager {
         }
         // έλεγχος για σηκωμένες σημαίες αντικατάστασης
 
-        const creepWithFlag = _.filter(cache.myCreeps, c => c.memory[NEED_REPLACEMENT_FLAG] === true);
+        const creepWithFlag = _.filter(cache.myCreeps, c => c.memory[SPAWN_CONSTANTS.NEED_REPLACEMENT_FLAG] === true);
         if (creepWithFlag && creepWithFlag.length === 0) {
             return;
         }
@@ -175,12 +174,12 @@ class SpawnManager {
                         creep.memory.role,
                         this.getBodyCost(body),
                         body, { sourceId: creep.memory.sourceId, init: true }, creep.memory.targetRoom);
-                    creep.memory[NEED_REPLACEMENT_FLAG] = false; // reset flag
+                    creep.memory[SPAWN_CONSTANTS.NEED_REPLACEMENT_FLAG] = false; // reset flag
                     // debugConsole.debugText("spawnManager", `Creep ${creep.name} is flagged for replacement. Requesting new ${creep.memory.role}.`);
                 }
             } else {
                 // εφόσον το creep είναι νεκρό, κλείνουμε τo flag ώστε να μην επηρεάζει το κώδικα, μέχρι να διαγραφεί από τη μνήμη
-                creep.memory[NEED_REPLACEMENT_FLAG] = false;
+                creep.memory[SPAWN_CONSTANTS.NEED_REPLACEMENT_FLAG] = false;
                 debugConsole.debugText("Spawn", "Βρέθηκε νεκρό creep με σημαία. Ακύρωση της σημαίας")
             }
         });
@@ -248,7 +247,7 @@ class SpawnManager {
             const upgraderCounter = roomCache.in(roomName).myCreeps.
                 filter(c => c.memory.role === ROLES.UPGRADER).length;
 
-            if (upgraderCounter > UPGRADER_LIMIT) {
+            if (upgraderCounter > SPAWN_CONSTANTS.UPGRADER_LIMIT) {
                 return;
             }
         }
@@ -276,7 +275,7 @@ class SpawnManager {
             role: role,
             homeRoom: roomName,
             targetRoom: targetRoom || roomName,
-            priority: PRIORITY[role] || 50,
+            priority: SPAWN_CONSTANTS.PRIORITY[role] || 50,
             energyBudget: budget,
             body: body,
             memory: memory,
@@ -296,7 +295,7 @@ class SpawnManager {
         const creeps = _.filter(Game.creeps, c =>
             c.memory.homeRoom === roomName &&
             c.memory.role === role &&
-            (!c.ticksToLive || c.ticksToLive > c.memory[LEAD_TIME_KEY]));
+            (!c.ticksToLive || c.ticksToLive > c.memory[SPAWN_CONSTANTS.LEAD_TIME_KEY]));
         return _.sumBy(creeps, c => c.getActiveBodyparts(primaryPart));
 
 

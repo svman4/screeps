@@ -66,4 +66,4 @@ class Supporter extends BaseRole {
     }
 }
 
-module.exports = Supporter;
+export default Supporter;

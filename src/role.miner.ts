@@ -47,4 +47,4 @@ class Miner extends BaseRole {
         minerStates.run(this, "COLLECTING", this.creep.memory);
     } // end of run()
 } // end of Miner
-module.exports = Miner;
+export default Miner

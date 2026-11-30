@@ -15,24 +15,23 @@ TODO όταν ο hauler δεν έχει δουλειά να πηγαίνει κ�
 //TODO ο scorer του consturction να χτίζει πρώτα το controller container και μετά αυτά των πηγών.
 // Sto ρψλ=3 να χτίζνται οι δρόμοι center-->sources και center-->controller
  */
-var spawnManager = require('manager.spawn');
-var defenceManager = require('manager.defense');
-var constructionManager = require('manager.construction');
-var expansionManager = require('manager.expansion');
+import spawnManager from './manager.spawn';
+import defenceManager from './manager.defense';
+import constructionManager from './manager.construction';
+import expansionManager from './manager.expansion';
 
-var { ROOM_TYPE } = require("expansion.constants");
-var logisticsManager = require('manager.logistics');
-const militaryController = require('manager.military');
-var roleManager = require('manager.role');
-var market = require('manager.market');
-var pixels = require('manager.pixels');
-var linkManager = require('manager.link');
-var roomCache = require('utils.RoomCache');
-var RollingAverage = require('utils.RollingAverage');
-var DynamicEnergyFlow = require('dynamicEnergyFlow');
+import logisticsManager from './manager.logistics';
+import './manager.military';
+import roleManager from './manager.role';
+import market from './manager.market';
+import pixels from './manager.pixels';
+import linkManager from './manager.link';
+import roomCache from './utils.RoomCache';
+import RollingAverage from './utils.RollingAverage';
+import DynamicEnergyFlow from './dynamicEnergyFlow';
 
-const debugConsole = require("utils.debugConsole");
-
+import debugConsole from "./utils.debugConsole";
+import { log } from 'node:console';
 global.RoomInfo = function () {
     let answer = "\n--- 🏰 Controller Progress Report ---\n";
 
@@ -73,12 +72,6 @@ module.exports.loop = function () {
         Memory.rooms = {};
     }
     const citiesNames = roomCache.World().cities;
-
-
-
-
-
-
     // debugConsole.debugObject("Main", "Metropolis is", citiesNames);
 
     //debugConsole.debugObject("Main", "Remote mining rooms is", remoteMiningNames);
@@ -130,11 +123,11 @@ module.exports.loop = function () {
 
     runAndCatch(pixels.run, "Error on pixels");
     var endCpu = Game.cpu.getUsed();
-    var cpuUsed = (endCpu - startCpu).toFixed(3);
+    var cpuUsed: number = (endCpu - startCpu);
     cpuRollingAverage.add(cpuUsed);
     if (Game.time % 10 === 0) {
         if (cpuUsed > 16) {
-            console.log(`CPU Bucket: ${Game.cpu.bucket} | Creeps: ${Object.keys(Game.creeps).length} | cpusUser: ${cpuRollingAverage.get()} | ${Game.time}`);
+            console.log(`CPU Bucket: ${Game.cpu.bucket} | Creeps: ${Object.keys(Game.creeps).length} | cpusUser: ${cpuRollingAverage.get().toFixed(3)} | ${Game.time}`);
         }
     }
 };
@@ -149,12 +142,11 @@ function runAndCatch(action, message, ...args) {
 } // end of runAndCatch
 function respawnDetection() {
     // Στην αρχή του main.js
-    if (!Memory.lastRoomReset || (Memory.lastRoomReset + 20 < Game.Time)) {
+    if (!Memory.lastRoomReset || (Memory.lastRoomReset + 20 < Game.time)) {
         console.log("Respawn detected or Memory reset! Cleaning...");
         roomCache.forceRefreshAll();
         // Μηδενισμός όλων των απαραίτητων δομών
         //Memory.creeps = {};
-        Memory.spawnQueue = [];
         Memory.rooms = {}; // Προσοχή: αυτό διαγράφει και τα populationLimits!
 
         // Αποθήκευση του τρέχοντος χρόνου για να μην ξανατρέξει
@@ -191,9 +183,8 @@ function showRoomInfo(room) {
     const constructionText = `construction sites :${room.find(FIND_CONSTRUCTION_SITES).length}`;
     visual.text(constructionText, 1, 4, { align: 'left', color: '#ffffff' });
     // Πληροφορίες ουράς logistics (αν υπάρχουν)
-    if (Memory.energyQueue && Memory.energyQueue[room.name]) {
-        logisticsManager.showQueueInfo(room);
-    }
+    logisticsManager.showRoomInfo(room.name);
+
 }; // end of showRoomInfo(room)
 /**
  * Screeps Room Data Exporter

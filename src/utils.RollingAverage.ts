@@ -27,3 +27,4 @@ export class RollingAverage {
       return (sum / this.values.length);
    }
 } // end of class
+export default RollingAverage;

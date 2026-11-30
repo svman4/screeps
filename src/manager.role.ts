@@ -78,3 +78,4 @@ export class RoleManager {
         }
     };
 } // end of RoleManager
+export default new RoleManager();

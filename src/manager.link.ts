@@ -112,7 +112,7 @@ class LinkManager {
     }
 }
 // Export για χρήση σε JavaScript/CommonJS modules αν χρειάζεται
-export function run(roomName: string): void {
+export default function run(roomName: string): void {
     const room = Game.rooms[roomName];
     if (!room) return;
 

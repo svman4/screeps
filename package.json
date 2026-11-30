@@ -1,6 +1,6 @@
 {
-  "name": "screeps-project",
-  "version": "1.0.0",
+  "name": "Metropolis",
+  "version": "2.0.0",
   "description": "My Screeps AI",
   "main": "dist/main.js",
   "scripts": {

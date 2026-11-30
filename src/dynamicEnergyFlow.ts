@@ -60,4 +60,4 @@ class DynamicEnergyFlow {
    } // end of refresh(room)
 } // end of class DynamicEnergyFlow
 
-module.exports = new DynamicEnergyFlow();
+export default new DynamicEnergyFlow();

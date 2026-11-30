@@ -13,10 +13,12 @@ declare global {
         world?: World;
         debug?: {
             construction?: boolean;
+            status?: boolean;
         };
         pixels?: {
             counter?: number
         }
+        lastRoomReset: number;
     }
     // Δημιουργία τύπου από τα values του ROOM_TYPE
 

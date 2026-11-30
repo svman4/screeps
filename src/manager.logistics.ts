@@ -44,6 +44,9 @@ export interface ITask {
 } // end of ITask
 
 export class logisticManager {
+    public showRoomInfo(name: any) {
+        throw new Error('Method not implemented.');
+    }
     public info: { [roomName: string]: LogisticDataForRoom };
     /**
      * Δημιουργεί και επιστρέφει ένα νέο logistics task για έναν hauler σε συγκεκριμένο δωμάτιο.

@@ -12,7 +12,7 @@
  * επαναλαμβανόμενες κλήσεις FIND_STRUCTURES στο ίδιο tick.
  */
 
-//var debugConsole = require("utils.debugConsole");
+
 import * as _ from "lodash";
 import { EXPANSION, ROOM_CACHE_CONSTANTS } from "./constants";
 

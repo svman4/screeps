@@ -35,7 +35,6 @@
  * - Αν υπάρχει έστω και ένα container τότε αλλάζει η διαχείριση του πληθυσμού.
  * VERSION 1.1.0 Ακύρωση λειτουργίας storageContainer
  */
-//const { ROLES, POPULATION_MODULE_CONFIG, POPULATION_GLOBAL_CONFIG, SPAWN_MANAGER_CONFIG } = require('./spawn.constants');
 import { ROLES, POPULATION_MODULE_CONFIG, POPULATION_GLOBAL_CONFIG } from "./constants";
 import debugConsole from "./utils.debugConsole";
 
@@ -193,7 +192,7 @@ export class PopulationManager {
     /**
      * Κατανομή των διαθέσιμων WORK parts σε Builders και Upgraders (Μπαίνουν στη λίστα 'parts').
      */
-    _distributeWorkQuotas(context: IContext, limits: IPopulationLimits) {
+    private _distributeWorkQuotas(context: IContext, limits: IPopulationLimits) {
         let availableEnergyPerTick = this.calculateAvailableEnergyPerTick(context); // πόσα energy ανά tick μπορούμε να χρησιμοποιήσουμε.
 
         let builderWork = 0;
@@ -219,7 +218,7 @@ export class PopulationManager {
     /**
      * Υπολογισμός CARRY parts για Haulers βασισμένος σε Round-trip Distance.
      */
-    _calculateCarryQuota(context: IContext): number {
+    private _calculateCarryQuota(context: IContext): number {
         var cache = roomCache.in(context.room.name);
         const target = cache.center;
         if (!target) return 10;
@@ -266,7 +265,7 @@ export class PopulationManager {
     /**
      * Δημιουργία Context για το δωμάτιο (Caching δεδομένων για τον υπολογισμό).
      */
-    _createContext(room: Room): IContext {
+    private _createContext(room: Room): IContext {
         const cache = roomCache.in(room.name);
         const controller = room.controller;
         const creeps = cache.myCreeps;
@@ -298,7 +297,7 @@ export class PopulationManager {
         return answer;
     }
 
-    _getStorageLimits(context: IContext): IPopulationLimits {
+    private _getStorageLimits(context: IContext): IPopulationLimits {
 
         let limits: IPopulationLimits = {
             [POPULATION_GLOBAL_CONFIG.MEMORY_KEY_CREEP]: {
@@ -314,7 +313,7 @@ export class PopulationManager {
         this._distributeWorkQuotas(context, limits);
         return limits;
     }
-    _getNoContainerLimits(context: IContext): IPopulationLimits {
+    private _getNoContainerLimits(context: IContext): IPopulationLimits {
         let limits: IPopulationLimits = {
             [POPULATION_GLOBAL_CONFIG.MEMORY_KEY_CREEP]: {
                 [ROLES.SIMPLE_HARVESTER]: context.sources.length,
@@ -332,7 +331,7 @@ export class PopulationManager {
         return limits;
     }
 
-    _getContainerLimits(context: IContext): IPopulationLimits {
+    private _getContainerLimits(context: IContext): IPopulationLimits {
         let limits: IPopulationLimits = {
             [POPULATION_GLOBAL_CONFIG.MEMORY_KEY_CREEP]: {
                 [ROLES.SIMPLE_HARVESTER]: 1, //Math.ceil(context.sources.length * POPULATION_MODULE_CONFIG.SIMPLE_HARVESTERS_PER_SOURCE/4),
@@ -350,7 +349,7 @@ export class PopulationManager {
         return limits;
     }
 
-    _getEarlyGameLimits(context: IContext): IPopulationLimits {
+    private _getEarlyGameLimits(context: IContext): IPopulationLimits {
         let limits: IPopulationLimits = {
             [POPULATION_GLOBAL_CONFIG.MEMORY_KEY_CREEP]: {
                 [ROLES.SIMPLE_HARVESTER]: context.sources.length * POPULATION_MODULE_CONFIG.SIMPLE_HARVESTERS_PER_SOURCE,
@@ -369,7 +368,7 @@ export class PopulationManager {
         return limits;
     }
 
-    _getRecoveryLimits(context: IContext): IPopulationLimits {
+    private _getRecoveryLimits(context: IContext): IPopulationLimits {
         return {
             [POPULATION_GLOBAL_CONFIG.MEMORY_KEY_CREEP]: {
                 [ROLES.SIMPLE_HARVESTER]: 4,
@@ -389,7 +388,7 @@ export class PopulationManager {
      * Ενημερώνει τα Memory limits του δωματίου.
      * Καλείται από το SpawnManager.
      */
-    updateRoomLimits(roomName: string): IPopulationLimits {
+    public updateRoomLimits(roomName: string): IPopulationLimits {
 
         const room = Game.rooms[roomName];
         if (!room) return;
@@ -407,3 +406,4 @@ export class PopulationManager {
 
 
 } // end of class PopulationManager
+export default new PopulationManager();

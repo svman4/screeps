@@ -45,5 +45,4 @@ export class FSM {
         }
     } // end of transition
 }
-
-module.exports = FSM;
+export default FSM;

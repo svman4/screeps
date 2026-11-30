@@ -13,7 +13,7 @@
  */
 
 import movementManager from './manager.movement';
-import { LEAD_TIME_KEY, SPAWN_MANAGER_CONFIG } from "./spawn.constants";
+import { SPAWN_CONSTANTS } from "./constants";
 import { ICreepRole } from "./manager.role";
 import roomCache from "./utils.RoomCache";
 
@@ -38,7 +38,7 @@ abstract class BaseRole implements ICreepRole {
      * @returns {number}
      */
     getRetirementThreshold(): number {
-        return SPAWN_MANAGER_CONFIG.DEFAULT_RETIREMENT_THRESHOLD;// 30;
+        return SPAWN_CONSTANTS.SPAWN_MANAGER_CONFIG.DEFAULT_RETIREMENT_THRESHOLD;// 30;
     }
 
     /**
@@ -69,7 +69,7 @@ abstract class BaseRole implements ICreepRole {
          */
     initialiseLifecycle(): void {
         if (this.creep.memory.init === true) {
-            this.creep.memory[LEAD_TIME_KEY] = this.getSpawningDuration() + 15;
+            this.creep.memory[SPAWN_CONSTANTS.LEAD_TIME_KEY] = this.getSpawningDuration() + 15;
             delete this.creep.memory.init;
         }
     }

@@ -6,7 +6,7 @@
 import * as _ from "lodash";
 
 import spawnManager from "./manager.spawn";
-import { ROLES } from "./spawn.constants";
+import { ROLES } from "./constants";
 import { EXPANSION } from './constants';
 
 

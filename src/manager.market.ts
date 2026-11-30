@@ -277,4 +277,4 @@ class MarketManager {
         }
     }
 }; // end of class
-export = new MarketManager();
+export default new MarketManager();

@@ -1,5 +1,5 @@
-import roomCacheClass = require("./utils.RoomCache");
-const roomCache = roomCacheClass as any;
+import roomCache from "./utils.RoomCache";
+
 import { MOVEMENT_CONSTANTS } from "./constants";
 type MoveTarget = RoomPosition | { pos: RoomPosition };
 

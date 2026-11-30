@@ -10,21 +10,6 @@
 
 
 
-const ROLES = {
-    STATIC_HARVESTER: 'staticHarvester',
-    SIMPLE_HARVESTER: 'simpleHarvester',
-    HAULER: 'hauler',
-    UPGRADER: 'upgrader',
-    BUILDER: 'builder',
-    LD_HARVESTER: 'LDHarvester',
-    LD_HAULER: 'LDHauler',
-    CLAIMER: 'claimer',
-    SCOUT: 'scout',
-    SUPPORTER: 'supporter',
-    MINER: 'miner',
-    DEFAULT: 'default'
-};
-
 const BODY_ENERGY_LIMITS = {
     [ROLES.STATIC_HARVESTER]: 800,
     [ROLES.HAULER]: 2000,
@@ -47,8 +32,6 @@ const PRIORITY = {
     [ROLES.SUPPORTER]: 80,
     [ROLES.SCOUT]: 100
 };
-const NEED_REPLACEMENT_FLAG = "needReplacementFlag";
-const LEAD_TIME_KEY = "leadTime";
 
 // --- GLOBAL CONFIGURATION ---
 
@@ -92,9 +75,9 @@ const POPULATION_MODULE_CONFIG = {
     ROAD_THRESHOLD: 30,           // Ελάχιστος αριθμός δρόμων για να θεωρηθεί το δωμάτιο "στρωμένο"
     LINK_THRESHOLD: 2           // Ελάχιστος αριθμός link για να θεωρηθεί το δωμάτιο "εξοπλισμένο με links"
 };
-module.exports = {
-    NEED_REPLACEMENT_FLAG,
-    ROLES,
+export default {
+
+
     BODY_ENERGY_LIMITS,
     PRIORITY,
     POPULATION_GLOBAL_CONFIG,

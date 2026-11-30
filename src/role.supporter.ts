@@ -3,10 +3,6 @@
  * χτίζει δομές και προστατεύει τον Controller από υποβάθμιση (downgrade).
  */
 import BaseRole from './role.base';
-const movementManager = require('manager.movement');
-import roomCacheClass = require("./utils.RoomCache");
-const roomCache = roomCacheClass as any;
-//const debugConsole = require('utils.debugConsole');
 
 class Supporter extends BaseRole {
     /**

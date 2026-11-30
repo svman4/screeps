@@ -282,3 +282,24 @@ export const LOGISTIC = {
    RUINS_SOURCE_ENERGY_LIMIT: 50,
 
 };
+export const LINK_CONSTANTS = {
+   LIMIT_FOR_START_TRANSFER: 400,
+   STORAGE_LINK_ID_KEY: "storageLinkId",
+};
+export const PIXELS_CONSTANTS = {
+   INTERVALS: {
+      // Καθορίζει το διάστημα (σε ticks) μεταξύ των ελέγχων.
+      // ΠΡΟΣΟΧΗ: Αυτός ο έλεγχος (Game.time % INTERVALS.RUN !== 0) θα κάνει τη λογική
+      // του counter να λειτουργεί με άλματα (skipping ticks), κάτι που μπορεί να μην είναι επιθυμητό
+      // για το CPU Bucket. Συνήθως, η λογική του Bucket τρέχει κάθε tick.
+      RUN: 30
+   },
+
+   LIMITS: {
+      // Το πόσες φορές συνεχόμενα (ή πόσες φορές ανά το διάστημα RUN)
+      // πρέπει να είναι γεμάτο το CPU Bucket (10000) πριν επιτρέψουμε την παραγωγή Pixel.
+      COUNTER_LIMIT: 5,
+      // Το όριο του CPU Bucket που το θεωρούμε "γεμάτο" (το μέγιστο όριο).
+      BUCKET_LIMIT: 10000
+   }
+}

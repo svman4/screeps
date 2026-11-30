@@ -65,4 +65,3 @@ class LDHarvester extends Harvester {
     }
 } // end of class 
 export default LDHarvester;
-

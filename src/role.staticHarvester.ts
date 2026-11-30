@@ -8,9 +8,7 @@
  * 2.5.0: Πλήρες Refactoring σε αυτόνομες μεθόδους. Βελτίωση λογικής αυτοκτονίας.
  * 2.4.1: Διόρθωση logs και debugging για το NEED_REPLACEMENT_FLAG.
  */
-//import debugConsole from './utils.debugConsole';
 import { Harvester } from './role.harvester';
-import BaseRole from './role.base';
 import movementManager from './manager.movement';
 const { NEED_REPLACEMENT_FLAG } = require('spawn.constants');
 import roomCache from './utils.RoomCache';
@@ -153,4 +151,4 @@ class StaticHarvester extends Harvester {
     }
 } // end of class 
 
-export = StaticHarvester;
+export default StaticHarvester;

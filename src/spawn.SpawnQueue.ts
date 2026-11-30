@@ -12,7 +12,7 @@
  * 1.0.1: Βελτίωση του ελέγχου διπλοτύπων με βάση το sourceId και targetRoom.
  * 1.0.0: Αρχική υλοποίηση βασισμένη σε Singleton Pattern.
  */
-import debug from './utils.debugConsole';
+
 import * as _ from "lodash";
 export class SpawnQueue {
     private data: SpawnRequest[];

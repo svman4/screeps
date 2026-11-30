@@ -324,9 +324,11 @@ export class Hauler {
       }
    } // end of handleMissingOrEmptySource
 } // end of class
-export default new Hauler()
+
 
 type StoreCapableSource = AnyStoreStructure | Tombstone | Ruin;
 const hasStore = (obj: _HasId): obj is StoreCapableSource => {
    return "store" in obj && (obj as { store?: unknown }).store != null;
 };
+
+export default new Hauler()

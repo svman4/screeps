@@ -7,8 +7,9 @@
  * - Δυνατότητα αναγνώρισης του Link από το Logistics Manager για αυτόματη εκκένωση/τροφοδοσία.
  */
 
-const LIMIT_FOR_START_TRANSFER = 400;
-const STORAGE_LINK_ID_KEY = "storageLinkId";
+
+
+import { LINK_CONSTANTS } from './constants';
 // Τύπος για την κατηγοριοποίηση των links
 interface LinkCategories {
     senders: StructureLink[];
@@ -51,18 +52,21 @@ class LinkManager {
 
         for (const sender of senders) {
             // Έλεγχος αν ο Sender έχει ενέργεια και δεν είναι σε cooldown
-            if (sender.store.getUsedCapacity(RESOURCE_ENERGY) < LIMIT_FOR_START_TRANSFER || sender.cooldown > 0) {
+            if (sender.store.getUsedCapacity(RESOURCE_ENERGY) < LINK_CONSTANTS.LIMIT_FOR_START_TRANSFER ||
+                sender.cooldown > 0) {
                 continue;
             }
 
             // ΠΡΟΤΕΡΑΙΟΤΗΤΑ 1: Controller (Upgrading)
-            if (controllerLink && controllerLink.store.getFreeCapacity(RESOURCE_ENERGY) >= LIMIT_FOR_START_TRANSFER) {
+            if (controllerLink &&
+                controllerLink.store.getFreeCapacity(RESOURCE_ENERGY) >= LINK_CONSTANTS.LIMIT_FOR_START_TRANSFER) {
                 sender.transferEnergy(controllerLink);
                 continue;
             }
 
             // ΠΡΟΤΕΡΑΙΟΤΗΤΑ 2: Storage
-            if (storageLink && storageLink.id !== sender.id && storageLink.store.getFreeCapacity(RESOURCE_ENERGY) >= LIMIT_FOR_START_TRANSFER) {
+            if (storageLink && storageLink.id !== sender.id &&
+                storageLink.store.getFreeCapacity(RESOURCE_ENERGY) >= LINK_CONSTANTS.LIMIT_FOR_START_TRANSFER) {
                 sender.transferEnergy(storageLink);
                 continue;
             }
@@ -95,7 +99,7 @@ class LinkManager {
                 storageLink = link;
                 isSpecial = true;
                 // Ενημέρωση Memory για χρήση από άλλους managers (π.χ. Logistics)
-                this.room.memory[STORAGE_LINK_ID_KEY] = storageLink.id;
+                this.room.memory[LINK_CONSTANTS.STORAGE_LINK_ID_KEY] = storageLink.id;
             }
 
             // Αν δεν είναι ειδικό Link, θεωρείται Sender (από Sources)

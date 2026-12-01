@@ -10,6 +10,7 @@ import miner from "./role.miner";
 import recycleCreep from "./role.recycleCreep";
 import roomCache from "./utils.RoomCache";
 import { ROLES } from "./constants";
+import { Hauler } from "./role.Hauler";
 
 /**
  * Βασικό συμβόλαιο που πρέπει να υλοποιεί κάθε κλάση ρόλου creep.
@@ -45,7 +46,7 @@ export class RoleManager {
         supporter: supporter as RoleConstructor,
         LDHarvester: lDHarvester as RoleConstructor,
         miner: miner as RoleConstructor,
-        to_be_recycled: recycleCreep as RoleConstructor
+        to_be_recycled: recycleCreep as RoleConstructor,
     };
 
     /**

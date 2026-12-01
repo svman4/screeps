@@ -38,7 +38,7 @@ global.RoomInfo = function () {
 
 
     // Φιλτράρουμε τα δωμάτια που μας ανήκουν και έχουμε ορατότητα
-    const myRooms = Object.values(Game.rooms).filter(r => r.controller && r.controller.my);
+    const myRooms: Room[] = Object.values(Game.rooms).filter(r => r.controller && r.controller.my);
 
     if (myRooms.length === 0) return "No rooms with active visibility found.";
 
@@ -96,18 +96,18 @@ module.exports.loop = function () {
             continue;
         }
         //console.log(`🏠 Επεξεργασία δωματίου: ${roomName} (RCL: ${room.controller.level})`);
-        runAndCatch((name) => DynamicEnergyFlow.refresh(room), "Error on DynamicEnergyFlow (" + roomName + ")", roomName);
+        runAndCatch((name: string) => DynamicEnergyFlow.refresh(room), "Error on DynamicEnergyFlow (" + roomName + ")", roomName);
         // HIGH PRIORITY - Πάντα τρέχουν
-        runAndCatch((name) => defenceManager.run(name), "Error on defenceManager (" + roomName + ")", roomName);
+        runAndCatch((name: string) => defenceManager.run(name), "Error on defenceManager (" + roomName + ")", roomName);
 
         //runAndCatch((name) => militaryController.run(name), "Error on militaryController (" + roomName + ")", roomName);
 
-        runAndCatch((name) => logisticsManager.run(name), "Error on logisticsManager (" + roomName + ")", roomName);
+        runAndCatch((name: string) => logisticsManager.run(name), "Error on logisticsManager (" + roomName + ")", roomName);
 
-        runAndCatch((name) => linkManager.run(name), "error on linkmanager (" + roomName + ")", roomName);
+        runAndCatch((name: string) => linkManager.run(name), "error on linkmanager (" + roomName + ")", roomName);
 
-        runAndCatch((name) => constructionManager.run(name), "error on constructionManager (" + roomName + ")", roomName);
-        runAndCatch((name) => market.run(name), "error on market (" + roomName + ")", roomName);
+        runAndCatch((name: string) => constructionManager.run(name), "error on constructionManager (" + roomName + ")", roomName);
+        runAndCatch((name: string) => market.run(name), "error on market (" + roomName + ")", roomName);
 
 
         //Οπτική πληροφόρηση

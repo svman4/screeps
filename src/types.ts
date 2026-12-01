@@ -40,7 +40,7 @@ declare global {
     }
     type creepRole = typeof ROLES[keyof typeof ROLES];
     interface CreepMemory {
-        role?: typeof ROLES[keyof typeof ROLES];
+        role?: creepRole;
         init?: boolean;
         leadTime?: number;
         homeRoom?: string;
@@ -58,6 +58,9 @@ declare global {
         _nextStep?: {
             x: number;
             y: number;
+            /**
+             * game time 
+             */
             t: number;
         };
     }

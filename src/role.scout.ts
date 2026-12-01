@@ -4,7 +4,7 @@
  * τα οποία είναι υπεύθυνα για την αναγνώριση δωματίων και τη συλλογή πληροφοριών (Intel).
  */
 import BaseRole from './role.base';
-import expansionManager = require("./manager.expansion");
+import expansionManager from "./manager.expansion";
 
 /**
  * Κλάση που υλοποιεί τον ρόλο του Scout στο Screeps.

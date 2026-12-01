@@ -212,15 +212,15 @@ class ConstructionManager {
             Memory.debug[MEMORY_KEYS.ROOT] = false;
     } // end of initMemory
 
-    run(room: Room): void {
-
+    run(roomName: string): void {
+        const room = Game.rooms[roomName];
         if (!room.memory) {
             return;
         }
         if (room.controller || room.controller.my) {
             return;
         }
-        this.roomName = room.name;
+        this.roomName = roomName;
         constructionFSM.run(this, "earlyEra", Memory.
             rooms[room.name]);
         if (this.visualizer)

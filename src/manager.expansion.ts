@@ -212,4 +212,4 @@ class ExpansionManager {
     }
 } // end of ExpansionManager
 
-export = new ExpansionManager();
+export default new ExpansionManager();

@@ -116,7 +116,7 @@ class RoomCacheManager {
         this.clearTickCaches();
 
         // Κάθε 500 ticks γίνεται πλήρης ανανέωση για την αποφυγή "ορφανών" IDs (π.χ. κατεστραμμένα links/containers)
-        if (Game.time % 500 === 0) {
+        if (Game.time % ROOM_CACHE_CONSTANTS.REFRESH_ROOM_CACHE_INTERVAL === 0) {
             this.forceRefreshAll();
         }
     }

@@ -10,47 +10,57 @@
 
 
 import { LINK_CONSTANTS } from './constants';
+import roomCache from "./utils.RoomCache";
 // Τύπος για την κατηγοριοποίηση των links
 interface LinkCategories {
+
+}
+interface RoomLinkData {
+    room: Room,
     senders: StructureLink[];
     receivers: StructureLink[];
     storageLink: StructureLink | null;
     controllerLink: StructureLink | null;
 }
-class LinkManager {
-    private room: Room;
-    private links: StructureLink[];
-    private categories: LinkCategories;
-    /**
-     * @param {Room} room - Το αντικείμενο του δωματίου που διαχειρίζεται ο manager.
-     */
-    constructor(room: Room) {
-        this.room = room;
-        this.links = room.find(FIND_MY_STRUCTURES, {
-            filter: { structureType: STRUCTURE_LINK }
-        }) as StructureLink[];
-        this.categories = this.categorizeLinks();
-    }
+export class LinkManager {
+    private info: { [roomName: string]: RoomLinkData };
+
+
+
+    private initRoomData(roomName: string) {
+        const data = this.info[roomName];
+        const room = Game.rooms[roomName];
+        data.room = room;
+        this.categorizeLinks(data);
+    } // end of initRoomData(string)
+
     /**
          * Εκτυπώνει την κατάσταση του δικτύου Link για debugging.
          */
-    debugCategories(): void {
-        const { senders, storageLink, controllerLink } = this.categories;
-        console.log(`--- Link Report [${this.room.name}] ---`);
-        console.log(`Senders: ${senders.length}`);
-        console.log(`Storage Link: ${storageLink ? 'OK' : 'MISSING'}`);
-        console.log(`Controller Link: ${controllerLink ? 'OK' : 'MISSING'}`);
+    debugCategories(roomName: string): void {
+        const data = this.info[roomName];
+
+        console.log(`--- Link Report [${data.room.name}] ---`);
+        console.log(`Senders: ${data.senders.length}`);
+        console.log(`Storage Link: ${data.storageLink ? 'OK' : 'MISSING'}`);
+        console.log(`Controller Link: ${data.controllerLink ? 'OK' : 'MISSING'}`);
     }
 
     /**
      * Κύρια λογική εκτέλεσης.
      */
-    run(): void {
-        if (this.links.length < 2) return;
+    run(roomName: string): void {
+        if (!this.info[roomName]) {
+            this.initRoomData(roomName);
+        }
+        const dataInfo = this.info[roomName];
+        if (roomCache.in(roomName).groupedStructures[STRUCTURE_LINK].length < 2) {
+            return;
+        }
 
-        const { senders, storageLink, controllerLink } = this.categories;
 
-        for (const sender of senders) {
+
+        for (const sender of dataInfo.senders) {
             // Έλεγχος αν ο Sender έχει ενέργεια και δεν είναι σε cooldown
             if (sender.store.getUsedCapacity(RESOURCE_ENERGY) < LINK_CONSTANTS.LIMIT_FOR_START_TRANSFER ||
                 sender.cooldown > 0) {
@@ -58,16 +68,16 @@ class LinkManager {
             }
 
             // ΠΡΟΤΕΡΑΙΟΤΗΤΑ 1: Controller (Upgrading)
-            if (controllerLink &&
-                controllerLink.store.getFreeCapacity(RESOURCE_ENERGY) >= LINK_CONSTANTS.LIMIT_FOR_START_TRANSFER) {
-                sender.transferEnergy(controllerLink);
+            if (dataInfo.controllerLink &&
+                dataInfo.controllerLink.store.getFreeCapacity(RESOURCE_ENERGY) >= LINK_CONSTANTS.LIMIT_FOR_START_TRANSFER) {
+                sender.transferEnergy(dataInfo.controllerLink);
                 continue;
             }
 
             // ΠΡΟΤΕΡΑΙΟΤΗΤΑ 2: Storage
-            if (storageLink && storageLink.id !== sender.id &&
-                storageLink.store.getFreeCapacity(RESOURCE_ENERGY) >= LINK_CONSTANTS.LIMIT_FOR_START_TRANSFER) {
-                sender.transferEnergy(storageLink);
+            if (dataInfo.storageLink && dataInfo.storageLink.id !== sender.id &&
+                dataInfo.storageLink.store.getFreeCapacity(RESOURCE_ENERGY) >= LINK_CONSTANTS.LIMIT_FOR_START_TRANSFER) {
+                sender.transferEnergy(dataInfo.storageLink);
                 continue;
             }
         }
@@ -76,16 +86,20 @@ class LinkManager {
     /**
      * Κατηγοριοποιεί τα links βάσει θέσης και ενημερώνει τη μνήμη.
      */
-    categorizeLinks(): LinkCategories {
-        const senders = [];
-        const receivers = [];
-        let storageLink = null;
-        let controllerLink = null;
-
-        const controller = this.room.controller;
-        const storage = this.room.storage;
-
-        for (const link of this.links) {
+    categorizeLinks(data: RoomLinkData): void {
+        const senders: StructureLink[] = [];
+        const receivers: StructureLink[] = [];
+        let storageLink: StructureLink = null;
+        let controllerLink: StructureLink = null;
+        const room = data.room;
+        const controller: StructureController = room.controller;
+        const storage: StructureStorage = room.storage;
+        const links = roomCache.in(room.name).groupedStructures[STRUCTURE_LINK] as StructureLink[];
+        data.receivers = [];
+        data.senders = [];
+        data.controllerLink = undefined;
+        data.storageLink = undefined;
+        for (const link of links) {
             let isSpecial = false;
 
             // Link κοντά στον Controller (Receiver)
@@ -98,8 +112,6 @@ class LinkManager {
             else if (storage && link.pos.inRangeTo(storage, 2)) {
                 storageLink = link;
                 isSpecial = true;
-                // Ενημέρωση Memory για χρήση από άλλους managers (π.χ. Logistics)
-                this.room.memory[LINK_CONSTANTS.STORAGE_LINK_ID_KEY] = storageLink.id;
             }
 
             // Αν δεν είναι ειδικό Link, θεωρείται Sender (από Sources)
@@ -107,15 +119,11 @@ class LinkManager {
                 senders.push(link);
             }
         }
+        data.controllerLink = controllerLink;
+        data.receivers.push(controllerLink);
+        data.senders.push(...senders);
+        data.storageLink = storageLink;
 
-        return { senders, receivers, storageLink, controllerLink };
-    }
+    } // end of categorizeLinks
 }
-// Export για χρήση σε JavaScript/CommonJS modules αν χρειάζεται
-export default function run(roomName: string): void {
-    const room = Game.rooms[roomName];
-    if (!room) return;
-
-    const manager = new LinkManager(room);
-    manager.run();
-}
+export default new LinkManager();

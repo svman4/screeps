@@ -5,6 +5,7 @@ import { EXPANSION, ROLES, POPULATION_GLOBAL_CONFIG } from "./constants";
 import { RoomCacheData, World } from "./utils.RoomCache";
 import { MEMORY_KEYS as CONSTRUCTION_MEMORY_KEYS } from "./manager.construction";
 import { ITask } from "./manager.logistics";
+import { FSMMemory } from './utils.fsm';
 declare global {
     interface Memory {
         expansionCheckTime?: number;

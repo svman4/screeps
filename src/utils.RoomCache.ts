@@ -23,7 +23,7 @@ export interface World {
     Shires?: string[];
 }
 export interface RoomCacheData {
-    controllerDistance?: number;
+    controllerDistance?: number | null;
     center?: RoomPosition;
     sourceDistanceIds?: {};
     containers?: null;
@@ -31,9 +31,9 @@ export interface RoomCacheData {
     patrolPoints?: RoomPosition[];
     sourceContainerIds?: { [sourceId: Id<Source>]: Id<StructureContainer> }; // Mapping { sourceId: containerId }
     sourceIds?: Id<Source>[];
-    controllerLinkId?: Id<StructureLink>;
+    controllerLinkId?: Id<StructureLink> | null;
 
-    storageLinkId?: Id<StructureLink>;
+    storageLinkId?: Id<StructureLink> | null;
     sourceLinkIds?: { [sourceId: Id<Source>]: Id<StructureLink> }; // Mapping { sourceId: linkId }
     recoveryContainerId?: Id<StructureContainer> | null;
     controllerContainerId?: string | null;
@@ -306,21 +306,24 @@ class RoomCacheInstance {
     // ΠΡΟΣΒΑΣΗ ΣΕ ΣΤΑΤΙΚΑ ΔΕΔΟΜΕΝΑ (Persistent Cache)
     // =========================================================================
 
-    get center(): RoomPosition {
+    get center(): RoomPosition | null {
         if (this.cache.center === undefined || this.cache.center === null) {
             if (!this.room) return null;
+            let target: RoomPosition;
+            if (this.room.storage) {
+                target = this.room.storage.pos;
+            } else if (this.spawns.length > 0) {
+                target = this.spawns[0].pos;
+            } else {
+                target = new RoomPosition(25, 25, this.roomName);
+            }
 
-            // Προσοχή: Χρησιμοποιούμε || επειδή η this.spawns μπορεί να είναι άδειος πίνακας []
-            const target: RoomPosition = this.room.storage.pos || (this.spawns.length > 0 ? this.spawns[0].pos : null) || new RoomPosition(25, 25, this.roomName);
             if (!target) return null;
 
             // Αποθηκεύουμε μόνο απλό object στη μνήμη, όχι ολόκληρο το RoomPosition class
             this.cache.center = target;
         }
         return this.cache.center;
-
-
-
     }
     get sourceIds(): Id<Source>[] {
         if (!this.cache.sourceIds || this.cache.sourceIds.length === 0) {
@@ -331,7 +334,7 @@ class RoomCacheInstance {
         return this.cache.sourceIds || [];
     }
 
-    get sources() {
+    get sources(): Source[] {
         return this.sourceIds.map(id => Game.getObjectById(id)).filter(Boolean);
     }
     get controllerDistance(): number {
@@ -361,7 +364,7 @@ class RoomCacheInstance {
         }
         return 0;
     }
-    get controllerLink(): StructureLink {
+    get controllerLink(): StructureLink | null {
         if (this.cache.controllerLinkId === undefined || this.cache.controllerLinkId === null) {
             if (!this.room || !this.room.controller) return null;
 

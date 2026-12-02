@@ -39,7 +39,7 @@ import { ROLES, POPULATION_MODULE_CONFIG, POPULATION_GLOBAL_CONFIG } from "./con
 import debugConsole from "./utils.debugConsole";
 
 import roomCache from './utils.RoomCache';
-import { FSM } from './utils.fsm';
+import { FSMMemory, FSM } from './utils.fsm';
 export interface IContext {
     room: Room,
     sources: Source[],
@@ -159,7 +159,7 @@ const populationManagerStates = new FSM({
 
 
 export class PopulationManager {
-    room: Room;
+    room!: Room;
 
     /**
      * Υπολογίζει τα διαθέσιμα energy per tick για την δημιουργία κατάλληλων worker

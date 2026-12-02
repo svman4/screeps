@@ -9,13 +9,15 @@
     "checkJs": false,
     "outDir": "./dist", // Εδώ θα αποθηκεύονται τα ξεχωριστά .js αρχεία
     "rootDir": "./src", // Ο φάκελος με τον πηγαίο κώδικα σου
-    "sourceMap": true, // Δημιουργεί .js.map αρχεία για τέλειο debugging!
+    "sourceMap": true,
     "types": [
       "node",
       "screeps",
       "lodash"
     ],
     "strict": false,
+    "noUnusedLocals": false,
+    "noUnusedParameters": false,
     "noEmitOnError": false
   },
   "include": [

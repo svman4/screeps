@@ -1,18 +1,58 @@
 // manager.logistics.js
-
-
-
 import { LOGISTIC, ROLES } from './constants';
 import Hauler from './role.Hauler';
 import { hasStore } from './types';
 import roomCache from './utils.RoomCache';
-/*
-version 1.1.0
-- Added high priority for Storage Link emptying using room.memory.storageLinkId
-*/
 
-interface LogisticDataForRoom {
-    energyTasks: ITask[],
+/**
+ * Περιγράφει την τρέχουσα ανάγκη ενός στόχου παράδοσης για συγκεκριμένο πόρο
+ * καθώς και την ποσότητα που ήδη αναμένεται να φτάσει σε αυτόν από haulers.
+ */
+export interface IDeliveryTargetNeed {
+    /** Αναγνωριστικό της δομής προορισμού (π.χ. spawn, extension, tower, storage). */
+    structureId: Id<_HasId>;
+    /** Τύπος πόρου που απαιτείται στον στόχο. */
+    resourceType: ResourceConstant;
+    /** Τρέχουσα ακάλυπτη ποσότητα που λείπει από τον στόχο. */
+    requiredAmount: number;
+    /** Συνολική ποσότητα πόρου που έχει ήδη δεσμευτεί προς παράδοση σε αυτόν τον στόχο. */
+    expectedIncoming: number;
+}
+
+/**
+ * Περιγράφει τη διαθέσιμη ποσότητα πόρου σε μια πηγή παραλαβής
+ * καθώς και την ποσότητα που έχει ήδη δεσμευτεί προς απομάκρυνση από haulers.
+ */
+export interface IPickupSourceAvailability {
+    /** Αναγνωριστικό της πηγής παραλαβής (π.χ. container, storage, link). */
+    structureId: Id<_HasId>;
+    /** Τύπος πόρου που υπάρχει διαθέσιμος στην πηγή. */
+    resourceType: ResourceConstant;
+    /** Συνολική διαθέσιμη ποσότητα πόρου που μπορεί να δοθεί από την πηγή. */
+    availableAmount: number;
+    /** Συνολική ποσότητα πόρου που έχει ήδη δεσμευτεί να παραληφθεί από haulers. */
+    expectedOutgoing: number;
+}
+
+/** Λεξικό ανάγκης στόχων με κλειδί μορφής `${structureId}:${resourceType}`. */
+export type DeliveryTargetNeedMap = Record<string, IDeliveryTargetNeed>;
+
+/** Λεξικό διαθεσιμότητας πηγών με κλειδί μορφής `${structureId}:${resourceType}`. */
+export type PickupSourceAvailabilityMap = Record<string, IPickupSourceAvailability>;
+
+export interface LogisticDataForRoom {
+    packets: IPacket[];
+    activeTasks: ITask[];
+    deliveryNeeds: DeliveryTargetNeedMap;
+    pickupAvailabilities: PickupSourceAvailabilityMap;
+}
+interface IPacket {
+    priority: number,
+    source: AnyStoreStructure,
+    target: AnyStoreStructure,
+    resourceType: ResourceConstant,
+    totalAmount: number,
+    transferredAmount: number,
 }
 /**
  * Εκπροσωπεί έναν μεμονωμένο στόχο παράδοσης εντός ενός logistics task.
@@ -46,7 +86,7 @@ export interface ITask {
 
 export class logisticManager {
 
-    public info: { [roomName: string]: LogisticDataForRoom };
+    public info: { [roomName: string]: LogisticDataForRoom; } = {};
     /**
      * Δημιουργεί και επιστρέφει ένα νέο logistics task για έναν hauler σε συγκεκριμένο δωμάτιο.
      *
@@ -60,7 +100,7 @@ export class logisticManager {
         const hasCargo = haulerCurrentCapacity > 0;
         const taskAmount = hasCargo ? haulerCurrentCapacity : Math.min(remainingCapacity, 50);
 
-        // TODO: Αντικατάσταση με πραγματική αναζήτηση supply/demand από το Logistics system του δωματίου.
+
         const placeholderSourceId = "placeholder_source_id" as Id<_HasId>;
         const placeholderTargetId = "placeholder_target_id" as Id<_HasId>;
 
@@ -80,11 +120,9 @@ export class logisticManager {
         };
     } // end of getNewTask
     public run(roomName: string) {
-        this.init(roomName);
-
         const room = Game.rooms[roomName];
         if (!room) return;
-
+        this.init(roomName);
         if (Game.time % LOGISTIC.UPDATE_TASKS_INTERVAL === 0) {
             this.updateEnergyTasks(roomName);
         }
@@ -98,27 +136,228 @@ export class logisticManager {
         return;
     }
     /**
-     * 
+ * Ορίζει ή ενημερώνει την τρέχουσα απαιτούμενη ποσότητα (`requiredAmount`) ενός στόχου παράδοσης.
+ *
+ * @param roomName - Το όνομα του δωματίου.
+ * @param structureId - Το αναγνωριστικό της δομής προορισμού.
+ * @param resourceType - Ο τύπος του πόρου.
+ * @param requiredAmount - Η ποσότητα που λείπει από τη δομή.
+ */
+    public setDeliveryNeed(
+        roomName: string,
+        structureId: Id<_HasId>,
+        resourceType: ResourceConstant,
+        requiredAmount: number
+    ): void {
+        const roomData = this.info[roomName];
+        if (!roomData) return;
+
+        const key = this.getStructureResourceKey(structureId, resourceType);
+        const sanitizedAmount = Math.max(0, requiredAmount);
+
+        if (!roomData.deliveryNeeds[key]) {
+            roomData.deliveryNeeds[key] = {
+                structureId,
+                resourceType,
+                requiredAmount: sanitizedAmount,
+                expectedIncoming: 0,
+            };
+        } else {
+            roomData.deliveryNeeds[key].requiredAmount = sanitizedAmount;
+        }
+    } // end of setDeliveryNeed
+    /**
+ * Επιστρέφει την ποσότητα που εξακολουθεί να λείπει από έναν στόχο αφού αφαιρεθεί
+ * όση έχει ήδη δεσμευτεί από ενεργά tasks (`expectedIncoming`).
+ *
+ * @param roomName - Το όνομα του δωματίου.
+ * @param structureId - Το αναγνωριστικό της δομής προορισμού.
+ * @param resourceType - Ο τύπος του πόρου.
+ * @returns Η καθαρή υπολειπόμενη ανάγκη προς κάλυψη.
+ */
+    public getUnassignedDeliveryNeed(
+        roomName: string,
+        structureId: Id<_HasId>,
+        resourceType: ResourceConstant
+    ): number {
+        const entry = this.info[roomName]?.deliveryNeeds[this.getStructureResourceKey(structureId, resourceType)];
+        if (!entry) return 0;
+        return Math.max(0, entry.requiredAmount - entry.expectedIncoming);
+    }
+
+    /**
+ * Δημιουργεί μοναδικό κλειδί αναζήτησης για συνδυασμό δομής και τύπου πόρου.
+ *
+ * @param structureId - Το αναγνωριστικό της δομής.
+ * @param resourceType - Ο τύπος του πόρου.
+ * @returns Το κλειδί μορφής `${structureId}:${resourceType}`.
+ */
+    private getStructureResourceKey(structureId: Id<_HasId>, resourceType: ResourceConstant): string {
+        return `${structureId}:${resourceType}`;
+    }
+    /**
+ * Δεσμεύει ποσότητα πόρου που αναμένεται να παραδοθεί σε έναν στόχο (`expectedIncoming`).
+ *
+ * @param roomName - Το όνομα του δωματίου.
+ * @param structureId - Το αναγνωριστικό της δομής προορισμού.
+ * @param resourceType - Ο τύπος του πόρου.
+ * @param amount - Η ποσότητα προς δέσμευση.
+ */
+    public reserveExpectedIncoming(
+        roomName: string,
+        structureId: Id<_HasId>,
+        resourceType: ResourceConstant,
+        amount: number
+    ): void {
+        const entry = this.info[roomName]?.deliveryNeeds[this.getStructureResourceKey(structureId, resourceType)];
+        if (!entry || amount <= 0) return;
+        entry.expectedIncoming += amount;
+    }
+
+    /**
+     * Αποδεσμεύει ποσότητα που είχε κρατηθεί ως αναμενόμενη παράδοση (`expectedIncoming`),
+     * π.χ. όταν ένα task ολοκληρωθεί, ακυρωθεί ή λήξει.
+     *
+     * @param roomName - Το όνομα του δωματίου.
+     * @param structureId - Το αναγνωριστικό της δομής προορισμού.
+     * @param resourceType - Ο τύπος του πόρου.
+     * @param amount - Η ποσότητα προς αποδέσμευση.
+     */
+    public releaseExpectedIncoming(
+        roomName: string,
+        structureId: Id<_HasId>,
+        resourceType: ResourceConstant,
+        amount: number
+    ): void {
+        const entry = this.info[roomName]?.deliveryNeeds[this.getStructureResourceKey(structureId, resourceType)];
+        if (!entry || amount <= 0) return;
+        entry.expectedIncoming = Math.max(0, entry.expectedIncoming - amount);
+    }
+
+    /**
+     * Ορίζει ή ενημερώνει τη διαθέσιμη ποσότητα (`availableAmount`) μιας πηγής παραλαβής.
+     *
+     * @param roomName - Το όνομα του δωματίου.
+     * @param structureId - Το αναγνωριστικό της πηγής.
+     * @param resourceType - Ο τύπος του πόρου.
+     * @param availableAmount - Η διαθέσιμη ποσότητα πόρου στην πηγή.
+     */
+    public setPickupAvailability(
+        roomName: string,
+        structureId: Id<_HasId>,
+        resourceType: ResourceConstant,
+        availableAmount: number
+    ): void {
+        const roomData = this.info[roomName];
+        if (!roomData) return;
+
+        const key = this.getStructureResourceKey(structureId, resourceType);
+        const sanitizedAmount = Math.max(0, availableAmount);
+
+        if (!roomData.pickupAvailabilities[key]) {
+            roomData.pickupAvailabilities[key] = {
+                structureId,
+                resourceType,
+                availableAmount: sanitizedAmount,
+                expectedOutgoing: 0,
+            };
+        } else {
+            roomData.pickupAvailabilities[key].availableAmount = sanitizedAmount;
+        }
+    }
+
+    /**
+     * Επιστρέφει την ποσότητα που μπορεί ακόμη να δεσμευτεί προς παραλαβή από μια πηγή
+     * αφού αφαιρεθεί όση έχει ήδη κλειδωθεί από ενεργά tasks (`expectedOutgoing`).
+     *
+     * @param roomName - Το όνομα του δωματίου.
+     * @param structureId - Το αναγνωριστικό της πηγής.
+     * @param resourceType - Ο τύπος του πόρου.
+     * @returns Η καθαρή διαθέσιμη ποσότητα προς ανάθεση σε haulers.
+     */
+    public getUnassignedPickupAvailability(
+        roomName: string,
+        structureId: Id<_HasId>,
+        resourceType: ResourceConstant
+    ): number {
+        const entry = this.info[roomName]?.pickupAvailabilities[this.getStructureResourceKey(structureId, resourceType)];
+        if (!entry) return 0;
+        return Math.max(0, entry.availableAmount - entry.expectedOutgoing);
+    }
+
+    /**
+     * Δεσμεύει ποσότητα πόρου που αναμένεται να παραληφθεί από μια πηγή (`expectedOutgoing`).
+     *
+     * @param roomName - Το όνομα του δωματίου.
+     * @param structureId - Το αναγνωριστικό της πηγής.
+     * @param resourceType - Ο τύπος του πόρου.
+     * @param amount - Η ποσότητα προς δέσμευση.
+     */
+    public reserveExpectedOutgoing(
+        roomName: string,
+        structureId: Id<_HasId>,
+        resourceType: ResourceConstant,
+        amount: number
+    ): void {
+        const entry = this.info[roomName]?.pickupAvailabilities[this.getStructureResourceKey(structureId, resourceType)];
+        if (!entry || amount <= 0) return;
+        entry.expectedOutgoing += amount;
+    }
+
+    /**
+     * Αποδεσμεύει ποσότητα που είχε κρατηθεί ως αναμενόμενη παραλαβή (`expectedOutgoing`),
+     * π.χ. όταν ένα task ακυρωθεί, λήξει ή δεν ολοκληρωθεί.
+     *
+     * @param roomName - Το όνομα του δωματίου.
+     * @param structureId - Το αναγνωριστικό της πηγής.
+     * @param resourceType - Ο τύπος του πόρου.
+     * @param amount - Η ποσότητα προς αποδέσμευση.
+     */
+    public releaseExpectedOutgoing(
+        roomName: string,
+        structureId: Id<_HasId>,
+        resourceType: ResourceConstant,
+        amount: number
+    ): void {
+        const entry = this.info[roomName]?.pickupAvailabilities[this.getStructureResourceKey(structureId, resourceType)];
+        if (!entry || amount <= 0) return;
+        entry.expectedOutgoing = Math.max(0, entry.expectedOutgoing - amount);
+    }
+    /**
+     * Χρησιμοποιείται για την αποστολή ενέργειας ή άλλων resource μεταξύ structure. Από storage σε terminal, από terminal σε storage, storage->factory Κτλ.
      * @param sourceId Από που θα πάρει το Resource
      * @param targetId που θα καταλήξει
      * @param amount 
      * @param resourceType 
      */
-    public transferResource(sourceId: Id<_HasId>, targetId: Id<_HasId>, amount: number, resourceType: ResourceConstant = RESOURCE_ENERGY) {
+    public transferResource(roomName: string, sourceId: Id<_HasId>, targetId: Id<_HasId>, amount: number, resourceType: ResourceConstant = RESOURCE_ENERGY) {
         const source = Game.getObjectById(sourceId) as AnyStoreStructure;
-        if (!source && hasStore(source)) {
-            return -1;
+        if (!source || !hasStore(source)) {
+            return ERR_INVALID_ARGS;
         }
         const target = Game.getObjectById(targetId) as AnyStoreStructure;
-        if (!target && hasStore(target)) {
+        if (!target || !hasStore(target)) {
             return ERR_INVALID_TARGET;
         }
-        //TODO έλεγχος αν το source έχει την ποσότητα που απαιτείται
-        // TODO έλεγχος αν το target έχει το χώρο για την ποσότητα που ζητείται.
+        const sourceAvailabity = source.store.getUsedCapacity(resourceType);
+        if (sourceAvailabity < amount) {
+            return ERR_NOT_ENOUGH_RESOURCES;
+        }
+        const targetFreeCapacity = target.store.getFreeCapacity(resourceType);
+        if (targetFreeCapacity < amount) {
+            return -102;
+        }
+        const packet: IPacket = {
+            source: source,
+            target: target,
+            resourceType: resourceType,
+            totalAmount: amount,
+            transferredAmount: 0,
+            priority: LOGISTIC.DEFAULT_PRIORITY_FOR_PACKET_TRANSFER,
+        };
+        this.info[roomName].packets.push(packet);
+    } // end of transferResource
 
-
-
-    } // end of 
     private manageHaulers(roomName: string) {
         const haulers = roomCache.in(roomName).myCreeps.filter(s => s.memory.role === ROLES.HAULER);
         haulers.forEach(hauler => {
@@ -128,22 +367,80 @@ export class logisticManager {
     } // end of manageHaulers(roomName)
     private cleanupTasks(roomName: string) {
         const now = Game.time;
-        this.info[roomName].energyTasks = this.info[roomName].energyTasks.filter((task: ITask) => (now - task.created) < LOGISTIC.TASK_MAX_AGE_TICKS);
+        throw new Error('Method not implemented.');
+        //this.info[roomName].energyTasks = this.info[roomName].energyTasks.filter((task: ITask) => (now - task.created) < LOGISTIC.TASK_MAX_AGE_TICKS);
     }
     private cleanUpReservations(roomName: string) {
-
+        throw new Error('Method not implemented.');
     }
-    private updateEnergyTasks(roomName: string) {
+    private updateEnergyTasks(roomName: string): void {
+        const Room = Game.rooms[roomName];
+        const roomRCL: number = Room.controller.level;
+        const sourceContainers = roomCache.in(roomName).sourceContainers;
+        const containers = sourceContainers.filter((s): s is StructureContainer => s.structureType === STRUCTURE_CONTAINER);
+        for (const container of containers) {
+            const energy = container.store.getUsedCapacity(RESOURCE_ENERGY);
 
-    }
-    private init(RoomName: string) {
-        if (!this.info[RoomName]) {
-            this.info[RoomName] = {
-                energyTasks: [],
+            if (energy >= LOGISTIC.MIN_PICKUP.CONTAINER) {
+                this.setPickupAvailability(roomName, container.id, RESOURCE_ENERGY, energy);
+            } else {
+                this.setPickupAvailability(roomName, container.id, RESOURCE_ENERGY, 0);
+            }
+        }
+
+        const storageLink = roomCache.in(roomName).storageLink;
+        if (storageLink) {
+            const linkEnergy = storageLink.store.getUsedCapacity(RESOURCE_ENERGY);
+            if (linkEnergy >= LOGISTIC.MIN_PICKUP.STORAGE_LINK) {
+                this.setPickupAvailability(roomName, storageLink.id, RESOURCE_ENERGY, linkEnergy);
+            } else {
+                this.setPickupAvailability(roomName, storageLink.id, RESOURCE_ENERGY, 0);
+            }
+        }
+
+        const spawns: AnyStoreStructure[] = roomCache.in(roomName).groupedStructures[STRUCTURE_SPAWN] as AnyStoreStructure[];
+
+
+        for (const target of spawns) {
+            const missing = target.store.getUsedCapacity(RESOURCE_ENERGY);
+            if (missing < LOGISTIC.TARGET_FULL_PREFERENCES.SPAWN) {
+                this.setDeliveryNeed(roomName, target.id, RESOURCE_ENERGY, SPAWN_ENERGY_CAPACITY - missing);
+            } else {
+                this.setDeliveryNeed(roomName, target.id, RESOURCE_ENERGY, 0);
+            }
+        }
+        const extensions: AnyStoreStructure[] = roomCache.in(roomName).groupedStructures[STRUCTURE_EXTENSION] as AnyStoreStructure[];
+        for (const target of extensions) {
+            const missing = target.store.getUsedCapacity(RESOURCE_ENERGY);
+            if (missing < LOGISTIC.TARGET_FULL_PREFERENCES.EXTENSION[roomRCL]) {
+                this.setDeliveryNeed(roomName, target.id, RESOURCE_ENERGY, EXTENSION_ENERGY_CAPACITY[roomRCL] - missing);
+            } else {
+                this.setDeliveryNeed(roomName, target.id, RESOURCE_ENERGY, 0);
+            }
+        }
+
+        const controllerContainer = roomCache.in(roomName).controllerContainer as AnyStoreStructure;
+        if (controllerContainer) {
+            const missing = controllerContainer.store.getUsedCapacity(RESOURCE_ENERGY);
+            if (missing < LOGISTIC.TARGET_FULL_PREFERENCES.CONTROLLER_CONTAINER) {
+                this.setDeliveryNeed(roomName, controllerContainer.id, RESOURCE_ENERGY, CONTAINER_CAPACITY - missing);
+            } else {
+                this.setDeliveryNeed(roomName, controllerContainer.id, RESOURCE_ENERGY, 0);
+            }
+        }
+
+    } // end of updateEnergyTasks
+    private init(roomName: string) {
+        if (!this.info[roomName]) {
+            this.info[roomName] = {
+                packets: [],
+                activeTasks: [],
+                deliveryNeeds: {},
+                pickupAvailabilities: {},
             };
         }
     }
-    public showRoomInfo(name: any) {
+    public showRoomInfo(roomName: string) {
         throw new Error('Method not implemented.');
     }
 } // end of class 

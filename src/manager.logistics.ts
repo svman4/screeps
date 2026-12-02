@@ -4,6 +4,7 @@
 
 import { LOGISTIC, ROLES } from './constants';
 import Hauler from './role.Hauler';
+import { hasStore } from './types';
 import roomCache from './utils.RoomCache';
 /*
 version 1.1.0
@@ -44,9 +45,7 @@ export interface ITask {
 } // end of ITask
 
 export class logisticManager {
-    public showRoomInfo(name: any) {
-        throw new Error('Method not implemented.');
-    }
+
     public info: { [roomName: string]: LogisticDataForRoom };
     /**
      * Δημιουργεί και επιστρέφει ένα νέο logistics task για έναν hauler σε συγκεκριμένο δωμάτιο.
@@ -98,6 +97,28 @@ export class logisticManager {
         }
         return;
     }
+    /**
+     * 
+     * @param sourceId Από που θα πάρει το Resource
+     * @param targetId που θα καταλήξει
+     * @param amount 
+     * @param resourceType 
+     */
+    public transferResource(sourceId: Id<_HasId>, targetId: Id<_HasId>, amount: number, resourceType: ResourceConstant = RESOURCE_ENERGY) {
+        const source = Game.getObjectById(sourceId) as AnyStoreStructure;
+        if (!source && hasStore(source)) {
+            return -1;
+        }
+        const target = Game.getObjectById(targetId) as AnyStoreStructure;
+        if (!target && hasStore(target)) {
+            return ERR_INVALID_TARGET;
+        }
+        //TODO έλεγχος αν το source έχει την ποσότητα που απαιτείται
+        // TODO έλεγχος αν το target έχει το χώρο για την ποσότητα που ζητείται.
+
+
+
+    } // end of 
     private manageHaulers(roomName: string) {
         const haulers = roomCache.in(roomName).myCreeps.filter(s => s.memory.role === ROLES.HAULER);
         haulers.forEach(hauler => {
@@ -122,9 +143,8 @@ export class logisticManager {
             };
         }
     }
-
-    private cleanupReservations(roomMemory: RoomMemory) {
-
-    } // end of cleanUpReservation
-} // emd of class 
+    public showRoomInfo(name: any) {
+        throw new Error('Method not implemented.');
+    }
+} // end of class 
 export default new logisticManager;

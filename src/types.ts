@@ -118,3 +118,9 @@ declare global {
     }  // end of interface SpawnRequest
 
 } // end of globalDeclaration
+/**
+* Ελέγχει αν ένα structure διαθέτει store (AnyStoreStructure).
+*/
+export function hasStore(structure: Structure): structure is AnyStoreStructure {
+    return 'store' in structure && (structure as AnyStoreStructure).store !== undefined;
+}

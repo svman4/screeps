@@ -117,6 +117,9 @@ export class SpawnQueue {
     public cleanStaleRequests(): void {
 
         const TIMEOUT = 500;
+        if (!this.data) {
+            return;
+        }
         const initialLength = this.data.length;
 
         _.remove(this.data, r => (Game.time - r.addedAt) > TIMEOUT);

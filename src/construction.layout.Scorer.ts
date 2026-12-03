@@ -19,8 +19,8 @@
 
 
 import { CONSTRUCTION_CONSTANT } from './constants';
-import { BlueprintStructure, CONSTANT } from './manager.construction';
-import RoadPlanner from './construction.roadPlanner';
+import { BlueprintStructure } from './manager.construction';
+
 import { RawBlueprintData } from './construction.layout.BaseLayout';
 interface IScorerContext {
     center: Coordination,
@@ -186,8 +186,9 @@ class Scorer {
         //     let finalBonus = meta.bonus;
         // });
 
-
+        const RoadPlanner = require('./construction.roadPlanner');
         for (const pos of roads) {
+
             // Λήψη metadata από τον RoadPlanner
             const meta = RoadPlanner.getRoadMetadata(pos.x, pos.y, rawData, buildingEntries, roomName);
             let finalRcl = meta.rcl;
@@ -386,12 +387,13 @@ class Scorer {
      * Υπολογίζει το απαιτούμενο RCL για το N-οστό κτίριο ενός συγκεκριμένου τύπου.
      */
     private calculateRCL(type: StructureConstant, count: number): number {
-        const steps = CONSTANT.STRUCTURE_RCL_STEPS[type];
+
+        const steps = CONSTRUCTION_CONSTANT.STRUCTURE_RCL_STEPS[type];
 
         // 1. Έλεγχος αν ο τύπος δεν υπάρχει στα steps (π.χ. storage, terminal, factory).
         // Σε αυτή την περίπτωση τραβάμε από τα DEFAULTS_RCL. Αν ούτε εκεί υπάρχει, βάζουμε 8.
         if (!steps) {
-            return CONSTANT.DEFAULTS_RCL[type] || 8;
+            return CONSTRUCTION_CONSTANT.DEFAULTS_RCL[type] || 8;
         }
 
         // 2. Αν είναι Array (π.χ. 'spawn': [1, 7, 8])

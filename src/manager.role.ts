@@ -10,7 +10,7 @@ import miner from "./role.miner";
 import recycleCreep from "./role.recycleCreep";
 import roomCache from "./utils.RoomCache";
 import { ROLES } from "./constants";
-import { Hauler } from "./role.Hauler";
+import Hauler from "./role.Hauler";
 
 /**
  * Βασικό συμβόλαιο που πρέπει να υλοποιεί κάθε κλάση ρόλου creep.
@@ -76,7 +76,13 @@ export class RoleManager {
             } catch (error) {
                 console.log(`Error in role ${role} for ${creep.name}:`, error);
             }
+            if (role === ROLES.HAULER) {
+                Hauler.run(creep);
+            }
         }
+
+
     };
+
 } // end of RoleManager
 export default new RoleManager();

@@ -1,6 +1,5 @@
 // manager.logistics.js
-import { LOGISTIC, ROLES } from './constants';
-import Hauler from './role.Hauler';
+import { LOGISTIC } from './constants';
 import { hasStore } from './types';
 import roomCache from './utils.RoomCache';
 
@@ -46,7 +45,7 @@ export interface LogisticDataForRoom {
     deliveryNeeds: DeliveryTargetNeedMap;
     pickupAvailabilities: PickupSourceAvailabilityMap;
 }
-interface IPacket {
+export interface IPacket {
     priority: number,
     source: AnyStoreStructure,
     target: AnyStoreStructure,
@@ -127,7 +126,7 @@ export class logisticManager {
             this.updateEnergyTasks(roomName);
         }
 
-        this.manageHaulers(roomName);
+
 
         if (Game.time % 30 === 0) {
             this.cleanUpReservations(roomName);
@@ -358,13 +357,7 @@ export class logisticManager {
         this.info[roomName].packets.push(packet);
     } // end of transferResource
 
-    private manageHaulers(roomName: string) {
-        const haulers = roomCache.in(roomName).myCreeps.filter(s => s.memory.role === ROLES.HAULER);
-        haulers.forEach(hauler => {
-            if (hauler.spawning) return;
-            Hauler.run(hauler);
-        });
-    } // end of manageHaulers(roomName)
+
     private cleanupTasks(roomName: string) {
         const now = Game.time;
         throw new Error('Method not implemented.');

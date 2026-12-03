@@ -14,7 +14,7 @@
  */
 
 import LayoutScorer from "./construction.layout.Scorer";
-import { BlueprintStructure, MEMORY_KEYS } from "./manager.construction";
+import { BlueprintStructure } from "./manager.construction";
 /**
  * Αντιπροσωπεύει την ακατέργαστη δομή (Raw JSON) ενός αρχείου blueprint δωματίου,
  * όπως επιστρέφεται από τη μέθοδο {@link BaseLayout.loadRawData}.

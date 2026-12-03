@@ -6,6 +6,7 @@ import logisticManager from "./manager.logistics";
 
 import debugConsole from "./utils.debugConsole";
 import MovementManager from "./manager.movement";
+import { hasStore } from "./types";
 
 
 
@@ -13,7 +14,7 @@ const haulerStates = new FSM({
    INITIALISE_LIFE_CYCLE: function (this: Hauler) {
       // Καλείται μόνο την πρώτη φορά για την αρχικοποίηση του hauler.
       if (this.creep.memory.init === true) {
-         this.creep.memory[SPAWN_CONSTANTS.LEAD_TIME_KEY] = this.getSpawningDuration(this.creep) + 30;
+         this.creep.memory[SPAWN_CONSTANTS.LEAD_TIME_KEY] = this.getSpawningDuration(this.creep) + SPAWN_CONSTANTS.LEAD_TIME_OFFSET_FOR_HAULER;
          delete this.creep.memory.init;
       }
       haulerStates.transition(this, "IDLE", this.creep.memory);
@@ -99,7 +100,7 @@ const haulerStates = new FSM({
          this.handleMissingOrEmptySource(task);
          return;
       }
-      const source = task.sourceId ? Game.getObjectById(task.sourceId) : null;
+      const source = Game.getObjectById(task.sourceId) as AnyStoreStructure;
 
       if (!source) {
          debugConsole.debugText("Hauler", `${task.id} source id : ${task.sourceId} not found`);
@@ -202,7 +203,7 @@ const haulerStates = new FSM({
             task.targets.shift();
             continue;
          }
-         const obj = Game.getObjectById(currentTarget.targetId);
+         const obj = Game.getObjectById(currentTarget.targetId) as AnyStructure;
          if (!obj || !hasStore(obj)) {
             task.targets.shift();
             continue;
@@ -325,10 +326,5 @@ export class Hauler {
    } // end of handleMissingOrEmptySource
 } // end of class
 
-
-type StoreCapableSource = AnyStoreStructure | Tombstone | Ruin;
-const hasStore = (obj: _HasId): obj is StoreCapableSource => {
-   return "store" in obj && (obj as { store?: unknown }).store != null;
-};
 
 export default new Hauler()

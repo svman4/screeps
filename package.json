@@ -4,7 +4,8 @@
   "description": "My Screeps AI",
   "main": "dist/main.js",
   "scripts": {
-    "build": "tsc"
+    "build:dev": "tsc --sourceMap true && robocopy dist \"C:\\Users\\gerak\\AppData\\Local\\Screeps\\scripts\\94_231_205_156___21025\\testing\" /E /NFL /NDL /NJH /NJS || if %ERRORLEVEL% LEQ 7 exit /b 0",
+    "build:prod": "tsc --sourceMap false"
   },
   "devDependencies": {
     "@types/lodash": "^4.17.27",

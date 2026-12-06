@@ -25,7 +25,7 @@ import { PopulationManager } from "./spawn.populationManager";
 
 import { ROLES, SPAWN_CONSTANTS, POPULATION_GLOBAL_CONFIG } from "./constants";
 import roomCache from './utils.RoomCache';
-import * as _ from "lodash";
+
 
 class SpawnManager {
     private queue: SpawnQueue;
@@ -71,24 +71,28 @@ class SpawnManager {
 
         scalableRoles.forEach(role => {
             // Φιλτράρουμε τα ζωντανά creeps του συγκεκριμένου ρόλου στο δωμάτιο
-            const activeCreeps = _.filter(cache.myCreeps, c => c.memory.role === role && (!c.ticksToLive || c.ticksToLive > 100));
+
+            const activeCreeps = cache.myCreeps
+                .filter(c => c.memory.role === role && (!c.ticksToLive || c.ticksToLive > 100));
             if (activeCreeps.length <= 1) return; // Αν υπάρχει μόνο ένα ή κανένα, δεν χρειάζεται σύμπτυξη
 
             // Υπολογίζουμε το μέγιστο δυνατό σώμα που μπορεί να παραχθεί ΑΥΤΗ τη στιγμή
             // Δίνουμε ένα μεγάλο diffParts (π.χ. 50) για να δούμε το απόλυτο max cap του budget
             const maxPossibleBody = this.calculateBody(roomName, role, maxEnergyAvailable, 50);
             const primaryPart = (role === ROLES.HAULER) ? CARRY : WORK;
-            const maxPossibleParts = _.filter(maxPossibleBody, p => p === primaryPart).length;
+            const maxPossibleParts = maxPossibleBody
+                .filter(p => p === primaryPart)
+                .length;
 
             if (maxPossibleParts === 0) return;
 
             // Ταξινομούμε τα creeps από το μικρότερο προς το μεγαλύτερο με βάση τα parts τους
-            const sortedCreeps = _.sortBy(activeCreeps, c => c.getActiveBodyparts(primaryPart));
+            activeCreeps.sort((a, b) => a.getActiveBodyparts(primaryPart) - b.getActiveBodyparts(primaryPart));
 
             let accumulatedParts = 0;
             let creepsToRecycle = [];
 
-            for (const creep of sortedCreeps) {
+            for (const creep of activeCreeps) {
                 const currentParts = creep.getActiveBodyparts(primaryPart);
 
                 // Αν το creep έχει ήδη το μέγιστο δυνατό σώμα, το προσπερνάμε
@@ -134,7 +138,8 @@ class SpawnManager {
 
         if (limits[POPULATION_GLOBAL_CONFIG.MEMORY_KEY_CREEP]) {
             for (const role in limits[POPULATION_GLOBAL_CONFIG.MEMORY_KEY_CREEP]) {
-                const currentCount = _.filter(cache.myCreeps, c => c.memory.role === role).length;
+                const currentCount = cache.myCreeps
+                    .filter(c => c.memory.role === role).length;
                 const targetCount = limits[POPULATION_GLOBAL_CONFIG.MEMORY_KEY_CREEP][role];
 
 
@@ -156,7 +161,8 @@ class SpawnManager {
         }
         // έλεγχος για σηκωμένες σημαίες αντικατάστασης
 
-        const creepWithFlag = _.filter(cache.myCreeps, c => c.memory[SPAWN_CONSTANTS.NEED_REPLACEMENT_FLAG] === true);
+        const creepWithFlag = cache.myCreeps
+            .filter(c => c.memory[SPAWN_CONSTANTS.NEED_REPLACEMENT_FLAG] === true);
         if (creepWithFlag && creepWithFlag.length === 0) {
             return;
         }
@@ -218,9 +224,10 @@ class SpawnManager {
         const sources: Source[] = roomCache.in(roomName).sources;
         const roleName: creepRole = ROLES.STATIC_HARVESTER;
         for (const source of sources) {
-            const harvesterAtSource = _.find(creepsInRoom, c =>
-                c.memory.role === roleName && c.memory.sourceId === source.id
-            );
+            const harvesterAtSource = creepsInRoom
+                .find(c =>
+                    c.memory.role === roleName && c.memory.sourceId === source.id
+                );
 
             if (!harvesterAtSource) {
                 // Αν δεν έχει harvest σε αυτή την πηγή, δημιουργεί.
@@ -285,22 +292,25 @@ class SpawnManager {
         this.queue.add(request);
     }
 
-
-
     /**
      * Μετράει το σύνολο των ενεργών body parts ενός συγκεκριμένου τύπου σε ένα δωμάτιο.
      */
-    countPartsInRoom(roomName: string, role: creepRole) {
+    countPartsInRoom(roomName: string, role: creepRole): number {
         const primaryPart = (role === ROLES.HAULER || role === ROLES.LD_HAULER) ? CARRY : WORK;
-        const creeps = _.filter(Game.creeps, c =>
-            c.memory.homeRoom === roomName &&
-            c.memory.role === role &&
-            (!c.ticksToLive || c.ticksToLive > c.memory[SPAWN_CONSTANTS.LEAD_TIME_KEY]));
-        return _.sumBy(creeps, c => c.getActiveBodyparts(primaryPart));
+        let totalParts = 0;
 
+        for (const c of Object.values(Game.creeps)) {
+            if (
+                c.memory.homeRoom === roomName &&
+                c.memory.role === role &&
+                (!c.ticksToLive || c.ticksToLive > c.memory[SPAWN_CONSTANTS.LEAD_TIME_KEY])
+            ) {
+                totalParts += c.getActiveBodyparts(primaryPart);
+            }
+        }
 
-    } // end of countPartsInRoom(roomName,role)
-
+        return totalParts;
+    }
     /**
      * Επεξεργάζεται την ουρά και αναθέτει παραγωγή στα διαθέσιμα Spawns.
      */
@@ -354,21 +364,25 @@ class SpawnManager {
     }
 
     /**
-     * Βρίσκει το καταλληλότερο Spawn για ένα αίτημα.
-     */
+   * Βρίσκει το καταλληλότερο Spawn για ένα αίτημα.
+   */
     findBestSpawn(request: SpawnRequest): StructureSpawn | undefined {
-        // Προτεραιότητα σε spawns του ίδιου δωματίου
-        // θα πρέπει να μπορεί να φτιάξει το body που ζηταιίαται και να μην είναι ήδη busy
-        const localSpawns = _.filter(Game.spawns, s => s.room.name === request.targetRoom && !s.spawning);
-        if (localSpawns.length > 0) return localSpawns[0];
+        const spawns = Object.values(Game.spawns);
 
-        // Fallback σε άλλα δωμάτια αν επιτρέπεται (εκτός από βασικούς Harvesters)
+        // 1. Προτεραιότητα σε διαθέσιμα spawns του ίδιου δωματίου
+        const localSpawn = spawns.find(
+            s => s.room.name === request.targetRoom && !s.spawning
+        );
+        if (localSpawn) return localSpawn;
+
+        // 2. Fallback σε άλλα δωμάτια (εκτός από βασικούς Harvesters)
         if (request.role !== ROLES.STATIC_HARVESTER && request.role !== ROLES.SIMPLE_HARVESTER) {
-            const remoteSpawns = _.filter(Game.spawns, s => !s.spawning && Game.map.getRoomLinearDistance(s.room.name, request.targetRoom) <= 2);
-            if (remoteSpawns.length > 0) return remoteSpawns[0];
+            return spawns.find(
+                s => !s.spawning && Game.map.getRoomLinearDistance(s.room.name, request.targetRoom) <= 2
+            );
         }
 
-        return null;
+        return undefined;
     }
 
     /**
@@ -460,14 +474,29 @@ class SpawnManager {
         body.sort();
         return body;
     }
-
     /**
-     * Επιστρέφει το κόστος ενός σώματος σε ενέργεια.
+     * Υπολογίζει και επιστρέφει το συνολικό κόστος ενέργειας που απαιτείται
+     * για τη δημιουργία ενός creep με το συγκεκριμένο σώμα (body).
+     *
+     * @param body - Ένας πίνακας με τα μέρη του σώματος (π.χ. `[WORK, CARRY, MOVE]`).
+     * @returns Το συνολικό κόστος σε μονάδες ενέργειας.
+     *
+     * @example
+     * ```ts
+     * const cost = this.getBodyCost([WORK, CARRY, MOVE]); // Επιστρέφει 200
+     * ```
      */
     getBodyCost(body: BodyPartConstant[]): number {
-        return _.sumBy(body, (part) => BODYPART_COST[part]);
-    } // end of getBodyCost
+        // Αρχικοποίηση του μετρητή συνολικού κόστους
+        let cost = 0;
 
+        // Προσπέλαση κάθε body part και άθροιση του αντίστοιχου κόστους του
+        for (const part of body) {
+            cost += BODYPART_COST[part];
+        }
+
+        return cost;
+    }
     /**
      * Καθαρισμός της Memory από νεκρά creeps.
      */

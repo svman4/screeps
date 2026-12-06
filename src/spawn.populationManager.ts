@@ -305,7 +305,9 @@ export class PopulationManager {
                 [ROLES.STATIC_HARVESTER]: context.sources.length * POPULATION_MODULE_CONFIG.STATIC_HARVESTERS_PER_SOURCE
             },
             [POPULATION_GLOBAL_CONFIG.MEMORY_KEY_PARTS]: {
-                [ROLES.HAULER]: this._calculateCarryQuota(context)
+                [ROLES.HAULER]: this._calculateCarryQuota(context),
+                [ROLES.UPGRADER]: 0,
+                [ROLES.BUILDER]: 0
             },
             isRecovery: false,
             parts: undefined
@@ -394,6 +396,7 @@ export class PopulationManager {
         if (!room) return;
         this.room = room;
         //this._trackDynamicEnergyFlow(room);
+
         const limits: IPopulationLimits = populationManagerStates.run(this, "earlyGameEra", Memory.
             rooms[roomName]) as IPopulationLimits;
 

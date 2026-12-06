@@ -10,7 +10,8 @@
  */
 import { Harvester } from './role.harvester';
 import movementManager from './manager.movement';
-const { NEED_REPLACEMENT_FLAG } = require('spawn.constants');
+import { SPAWN_CONSTANTS } from "./constants";
+
 import roomCache from './utils.RoomCache';
 import { FSM } from './utils.fsm';
 
@@ -79,7 +80,7 @@ class StaticHarvester extends Harvester {
      * Επιστρέφει true αν το creep αυτοκτόνησε.
      */
     handleRetirement(source: Source) {
-        const flag = NEED_REPLACEMENT_FLAG || 'needReplacementFlag';
+        const flag = SPAWN_CONSTANTS.NEED_REPLACEMENT_FLAG || 'needReplacementFlag';
         const ARRIVAL_RANGE = 1; // Απόσταση στην οποία θεωρούμε ότι ο αντικαταστάτης έφτασε
 
         if (this.creep.memory[flag] !== false)
@@ -120,7 +121,7 @@ class StaticHarvester extends Harvester {
  * Ελέγχει το χρόνο ζωής και ενεργοποιεί το αίτημα αντικατάστασης.
  */
     checkReplacementNeeds(): void {
-        const flag = NEED_REPLACEMENT_FLAG || 'needReplacementFlag';
+        const flag = SPAWN_CONSTANTS.NEED_REPLACEMENT_FLAG || 'needReplacementFlag';
 
         if (this.creep.memory.leadTime && (this.creep.ticksToLive < this.creep.memory.leadTime)) {
             console.log(`[${this.creep.room.name}] ${this.creep.name}: Χαμηλό TTL. Αίτημα αντικατάστασης (Lead: ${this.creep.memory.leadTime})`);

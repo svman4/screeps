@@ -13,7 +13,6 @@
     "types": [
       "node",
       "screeps",
-      "lodash"
     ],
     "strict": false,
     "noUnusedLocals": false,

@@ -53,6 +53,7 @@ export class RoleManager {
      * Εκτελεί τη λογική ρόλου και τη διαχείριση κύκλου ζωής για όλα τα creeps που δεν κάνουν spawn.
      */
     public run(): void {
+
         for (const name in Game.creeps) {
             const creep = Game.creeps[name];
             if (!creep || creep.spawning) {
@@ -80,9 +81,6 @@ export class RoleManager {
                 Hauler.run(creep);
             }
         }
-
-
     };
-
 } // end of RoleManager
 export default new RoleManager();

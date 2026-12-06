@@ -3,7 +3,6 @@
  * ΠΕΡΙΓΡΑΦΗ: Διαχειρίζεται την επέκταση και τη συλλογή πληροφοριών (Intel)
  * μέσω Observers και Scouts.
  */
-import * as _ from "lodash";
 
 import spawnManager from "./manager.spawn";
 import { ROLES } from "./constants";
@@ -161,12 +160,18 @@ class ExpansionManager {
     public delegateVisionTasks(): void {
         if (!Memory.observerQueue || Memory.observerQueue.length === 0) return;
 
-        const observers = _.filter(Game.structures, s => s.structureType === STRUCTURE_OBSERVER && s.my);
+        const observers = Object
+            .values(Game.structures)
+            .filter(
+                (s): s is StructureObserver => s.structureType === STRUCTURE_OBSERVER
+            );
 
-        const targets = _.filter(Memory.observerQueue, name => {
-            const mem = Memory.rooms[name] as RoomMemory;
-            return !mem || !mem.lastScouted || (Game.time - mem.lastScouted > EXPANSION.INTEL_STALE_TIME);
-        }).slice(0, Math.max(observers.length, 5));
+        const targets = Memory.observerQueue
+            .filter(name => {
+                const mem = Memory.rooms[name] as RoomMemory;
+                return !mem || !mem.lastScouted || (Game.time - mem.lastScouted > EXPANSION.INTEL_STALE_TIME);
+            })
+            .slice(0, Math.max(observers.length, 5));
 
         if (observers.length > 0) {
             targets.forEach((targetName, index) => {
@@ -191,10 +196,28 @@ class ExpansionManager {
         }
     }
 
+    /**
+ * Εκκαθαρίζει το `Memory.rooms` διαγράφοντας δεδομένα για δωμάτια που δεν ανήκουν
+ * πλέον στα δικά μας δωμάτια ούτε στα γειτονικά/ενδιαφέροντα δωμάτια.
+ *
+ * @param myRooms - Πίνακας με τα ονόματα των δικών μας δωματίων (π.χ. `['W1N1', 'W2N1']`).
+ * @param neighbors - Πίνακας με τα ονόματα των γειτονικών ή παρακολουθούμενων δωματίων.
+ *
+ * @example
+ * ```ts
+ * this.cleanOldMemory(['W1N1'], ['W1N2', 'W2N1']);
+ * ```
+ */
     public cleanOldMemory(myRooms: string[], neighbors: string[]): void {
-        const valid = _.union(myRooms, neighbors);
+        // Δημιουργία Set με μοναδικά ονόματα έγκυρων δωματίων για γρήγορη αναζήτηση O(1)
+        const valid = new Set([...myRooms, ...neighbors]);
+
+        // Προσπέλαση όλων των αποθηκευμένων δωματίων στη μνήμη
         for (const name in Memory.rooms) {
-            if (!valid.includes(name)) delete Memory.rooms[name];
+            // Αν το δωμάτιο δεν βρίσκεται στα έγκυρα, διαγράφεται για εξοικονόμηση μνήμης
+            if (!valid.has(name)) {
+                delete Memory.rooms[name];
+            }
         }
     }
 
@@ -205,10 +228,33 @@ class ExpansionManager {
         delete mem.scoutNeeded;
     }
 
+    /**
+ * Ελέγχει αν ο παίκτης έχει διαθέσιμο όριο GCL (Global Control Level)
+ * για να κατακτήσει (claim) ένα επιπλέον δωμάτιο.
+ *
+ * @returns `true` αν το τρέχον GCL level είναι μεγαλύτερο από τον αριθμό των κατεχόμενων δωματίων,
+ *          διαφορετικά `false`.
+ *
+ * @example
+ * ```ts
+ * if (this.canIExpand()) {
+ *     // Ξεκίνα λογική αναζήτησης και κατάκτησης νέου δωματίου
+ * }
+ * ```
+ */
     public canIExpand(): boolean {
-        // Επιστρέφει true αν το GCL μας επιτρέπει να πάρουμε νέο δωμάτιο.
-        const myRoomNames = _.filter(Game.rooms, r => r.controller && r.controller.my).length;
-        return Game.gcl.level > myRoomNames;
+        // Μετρητής για τα δωμάτια που ανήκουν στον παίκτη
+        let myRoomsCount = 0;
+
+        // Σάρωση όλων των ορατών δωματίων χωρίς δημιουργία ενδιάμεσου array
+        for (const room of Object.values(Game.rooms)) {
+            if (room.controller?.my) {
+                myRoomsCount++;
+            }
+        }
+
+        // Επιστρέφει true αν το GCL μας επιτρέπει να πάρουμε νέο δωμάτιο
+        return Game.gcl.level > myRoomsCount;
     }
 } // end of ExpansionManager
 

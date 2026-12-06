@@ -20,7 +20,7 @@ import debugConsole from './utils.debugConsole';
 import roomCache from './utils.RoomCache';
 import { CONSTRUCTION_CONSTANT } from "./constants";
 import { FSM } from './utils.fsm';
-import * as _ from "lodash";
+
 import FileLayout from './construction.layout.FileLayout';
 
 /**
@@ -229,7 +229,8 @@ class ConstructionManager {
 
         const constructionInfo = this.info[room.name];
         const builtMap = (constructionInfo[MEMORY_KEYS.STRUCTURES] || {}) as BlueprintStructure[];
-        const constructionRemain = _.filter(builtMap, str => str.isConstructed === false);
+        const constructionRemain = builtMap
+            .filter(str => str.isConstructed === false);
         const rcl = room.controller.level;
 
 

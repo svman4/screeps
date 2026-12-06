@@ -10,6 +10,7 @@
 
 
 import { LINK_CONSTANTS } from './constants';
+import utilsDebugConsole from './utils.debugConsole';
 import roomCache from "./utils.RoomCache";
 // Τύπος για την κατηγοριοποίηση των links
 interface LinkCategories {
@@ -17,10 +18,10 @@ interface LinkCategories {
 }
 interface RoomLinkData {
     room: Room,
-    senders: StructureLink[];
-    receivers: StructureLink[];
-    storageLink: StructureLink | null;
-    controllerLink: StructureLink | null;
+    senders?: StructureLink[];
+    receivers?: StructureLink[];
+    storageLink?: StructureLink | null;
+    controllerLink?: StructureLink | null;
 }
 export class LinkManager {
     private info: { [roomName: string]: RoomLinkData };
@@ -28,9 +29,20 @@ export class LinkManager {
 
 
     private initRoomData(roomName: string) {
+
         const data = this.info[roomName];
-        const room = Game.rooms[roomName];
-        data.room = room;
+        if (!data) {
+            utilsDebugConsole.debugText("Link manager ", "Not found data for this Room " + roomName);
+            this.info[roomName] = {
+                room: Game.rooms[roomName],
+                senders: [],
+                receivers: [],
+                storageLink: null,
+                controllerLink: null,
+
+            }
+        }
+
         this.categorizeLinks(data);
     } // end of initRoomData(string)
 

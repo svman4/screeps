@@ -13,7 +13,7 @@
  */
 
 
-import * as _ from "lodash";
+
 import { EXPANSION, ROOM_CACHE_CONSTANTS } from "./constants";
 
 
@@ -149,10 +149,48 @@ class RoomCacheManager {
     // =========================================================================
     // ΒΟΗΘΗΤΙΚΕΣ DIRECT ΜΕΘΟΔΟΙ (Για απευθείας κλήση με roomName)
     // =========================================================================
-    getSources(roomName: string): Source[] { return this.in(roomName).sources; }
-    getLinks(roomName: string): StructureLink[] { return this.in(roomName).links; }
-    getContainers(roomName: string): StructureContainer[] { return this.in(roomName).containers; }
-    getHostileCreeps(roomName: string): Creep[] { return this.in(roomName).hostileCreeps; }
+    /**
+     * Ανακτά όλες τις πηγές ενέργειας (`Source`) για το συγκεκριμένο δωμάτιο μέσω του cache instance του δωματίου.
+     *
+     * @param {string} roomName - Το όνομα του δωματίου για το οποίο ζητούνται οι πηγές.
+     * @returns {Source[]} Λίστα με τις πηγές ενέργειας του δωματίου.
+     */
+    getSources(roomName: string): Source[] {
+        // Ανάκτηση του room cache για το δωμάτιο και επιστροφή των cached πηγών (sources)
+        return this.in(roomName).sources;
+    }
+
+    /**
+     * Ανακτά όλα τα `StructureLink` του συγκεκριμένου δωματίου μέσω του cache instance του δωματίου.
+     *
+     * @param {string} roomName - Το όνομα του δωματίου για το οποίο ζητούνται τα links.
+     * @returns {StructureLink[]} Λίστα με τα links του δωματίου.
+     */
+    getLinks(roomName: string): StructureLink[] {
+        // Ανάκτηση του room cache για το δωμάτιο και επιστροφή των cached links
+        return this.in(roomName).links;
+    }
+
+    /**
+     * Ανακτά όλα τα `StructureContainer` του συγκεκριμένου δωματίου μέσω του cache instance του δωματίου.
+     *
+     * @param {string} roomName - Το όνομα του δωματίου για το οποίο ζητούνται τα containers.
+     * @returns {StructureContainer[]} Λίστα με τα containers του δωματίου.
+     */
+    getContainers(roomName: string): StructureContainer[] {
+        // Ανάκτηση του room cache για το δωμάτιο και επιστροφή των cached containers
+        return this.in(roomName).containers;
+    }
+    /**
+  * Ανακτά όλα τα εχθρικά creeps για το συγκεκριμένο δωμάτιο μέσω του cache instance του δωματίου.
+  *
+  * @param {string} roomName - Το όνομα του δωματίου για το οποίο ζητούνται τα εχθρικά creeps.
+  * @returns {Creep[]} Λίστα με τα εχθρικά creeps του δωματίου για το τρέχον tick.
+  */
+    getHostileCreeps(roomName: string): Creep[] {
+        // Ανάκτηση του room cache για το δωμάτιο και επιστροφή των cached hostileCreeps
+        return this.in(roomName).hostileCreeps;
+    }
 }
 
 /**
@@ -166,7 +204,7 @@ class WorldCacheInstance {
         }
     }
 
-    /** @returns {Object} Πρόσβαση στο global Memory object του κόσμου μας */
+    /** @returns {World} Πρόσβαση στο global Memory object του κόσμου μας */
     get World(): World {
         return Memory.world;
     }
@@ -219,7 +257,8 @@ class WorldCacheInstance {
         if (!shiresName || shiresName.length === 0) return [];
 
         // Φιλτράρισμα βάσει του cross-reference attribute 'city' στη μνήμη του δωματίου
-        return _.filter(shiresName, shireName => Memory.rooms[shireName].city === cityName);
+        return shiresName
+            .filter(shireName => Memory.rooms[shireName].city === cityName);
     }
 
     /**
@@ -228,7 +267,7 @@ class WorldCacheInstance {
     flush() {
         Memory.world = {};
     }
-}
+} // end of WorldCacheInstance
 
 /**
  * Εσωτερική κλάση που αντιπροσωπεύει την απομονωμένη cache ενός συγκεκριμένου δωματίου.
@@ -521,11 +560,26 @@ class RoomCacheInstance {
         return this._tickCache.myStructures || [];
     }
 
+    /**
+     * Επιστρέφει τις κατασκευές (structures) του δωματίου ομαδοποιημένες ανά `structureType`.
+     * Το αποτέλεσμα αποθηκεύεται σε cache για όλη τη διάρκεια του τρέχοντος tick.
+     *
+     * @returns Αντικείμενο όπου το κλειδί είναι ο τύπος κατασκευής (`StructureConstant`)
+     *          και η τιμή είναι πίνακας με τις αντίστοιχες κατασκευές.
+     */
     get groupedStructures(): Partial<Record<StructureConstant, Structure[]>> {
         if (!this._tickCache.groupedStructures) {
-            this._tickCache.groupedStructures = _.groupBy(this.structures, 'structureType');
+            const grouped: Partial<Record<StructureConstant, Structure[]>> = {};
+
+            // Ομαδοποίηση των structures ανά τύπο με ένα πέρασμα
+            for (const structure of this.structures) {
+                (grouped[structure.structureType] ??= []).push(structure);
+            }
+
+            this._tickCache.groupedStructures = grouped;
         }
-        return this._tickCache.groupedStructures || [];
+
+        return this._tickCache.groupedStructures;
     }
     get spawns(): StructureSpawn[] {
         return (this.groupedStructures[STRUCTURE_SPAWN] as StructureSpawn[]) || [];
@@ -582,11 +636,23 @@ class RoomCacheInstance {
         }
         return this._tickCache.myCreeps || [];
     }
+    /**
+  * Επιστρέφει όλα τα εχθρικά creeps στο τρέχον δωμάτιο για το παρόν tick,
+  * χρησιμοποιώντας cache σε επίπεδο tick για αποφυγή πολλαπλών κλήσεων `room.find()`.
+  *
+  * @returns {Creep[]} Λίστα με τα εχθρικά creeps του δωματίου ή κενός πίνακας αν δεν υπάρχει δωμάτιο/στόχοι.
+  */
     get hostileCreeps(): Creep[] | [] {
+        // Ελέγχουμε αν έχει ήδη υπολογιστεί η λίστα στο τρέχον tick
         if (!this._tickCache.hostileCreeps) {
+            // Αν δεν υπάρχει έγκυρο αντικείμενο δωματίου, επιστρέφουμε άμεσα κενό πίνακα
             if (!this.room) return [];
+
+            // Εκτελούμε την αναζήτηση στο δωμάτιο και αποθηκεύουμε το αποτέλεσμα στο cache του tick
             this._tickCache.hostileCreeps = this.room.find(FIND_HOSTILE_CREEPS);
         }
+
+        // Επιστρέφουμε τα cached εχθρικά creeps (ή κενό πίνακα ως ασφαλές fallback)
         return this._tickCache.hostileCreeps || [];
     }
 

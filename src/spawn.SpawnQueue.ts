@@ -13,7 +13,6 @@
  * 1.0.0: Αρχική υλοποίηση βασισμένη σε Singleton Pattern.
  */
 
-import * as _ from "lodash";
 export class SpawnQueue {
     private data: SpawnRequest[];
     private _needsSort: boolean = true;
@@ -49,11 +48,22 @@ export class SpawnQueue {
         return false;
     }
     /**
-     * 
-     * @param {string} roomName 
-     */
+    * Αφαιρεί από το `this.data` όλες τις εγγραφές που σχετίζονται με το συγκεκριμένο δωμάτιο,
+    * είτε ως δωμάτιο προέλευσης (`homeRoom`) είτε ως δωμάτιο προορισμού (`targetRoom`).
+    *
+    * @param roomName - Το όνομα του δωματίου προς εκκαθάριση (π.χ. `'W1N1'`).
+    *
+    * @example
+    * ```ts
+    * this.flushOnRoom('W1N1');
+    * ```
+    */
     private flushOnRoom(roomName: string): void {
-        _.remove(this.data, r => r.homeRoom === roomName || r.targetRoom === roomName);
+        // Κρατάμε μόνο τις εγγραφές που ΔΕΝ ανήκουν στο συγκεκριμένο δωμάτιο
+        this.data = this.data
+            .filter(
+                r => r.homeRoom !== roomName && r.targetRoom !== roomName
+            );
     }
 
     /**
@@ -121,8 +131,8 @@ export class SpawnQueue {
             return;
         }
         const initialLength = this.data.length;
+        this.data = this.data.filter(r => ((Game.time - r.addedAt) > TIMEOUT));
 
-        _.remove(this.data, r => (Game.time - r.addedAt) > TIMEOUT);
 
         if (this.data.length < initialLength) {
             console.log(`[SpawnQueue] Cleaned ${initialLength - this.data.length} stale requests.`);

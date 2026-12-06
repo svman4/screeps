@@ -1,4 +1,3 @@
-import * as _ from "lodash";
 import roomCache from './utils.RoomCache';
 import { DEFENCE } from './constants';
 
@@ -70,7 +69,7 @@ class DefenceManager {
 
     /**
      * Refreshes the target hit threshold for walls and ramparts in a room
-     * using quantized step increments based on current minimum structure hits,
+     * using quantized step increments based on current average structure hits,
      * controller level, and RCL 8 storage energy reserves.
      *
      * @param room - Target Screeps room to evaluate.
@@ -87,31 +86,22 @@ class DefenceManager {
         if (typeof room.memory.wallLimit !== "number") {
             room.memory.wallLimit = DEFENCE.DEFAULT_WALL_LIMIT_HITS;
         }
+        const structures = room
+            .find(FIND_STRUCTURES)
+            .filter(s => s.structureType === STRUCTURE_WALL || s.structureType === STRUCTURE_RAMPART);
 
-        const defenses = room.find(FIND_STRUCTURES, {
-            filter: (s): s is StructureWall | StructureRampart =>
-                (s.structureType === STRUCTURE_WALL || s.structureType === STRUCTURE_RAMPART) &&
-                typeof s.hits === "number"
-        });
-
-        if (defenses.length === 0) {
+        if (structures.length === 0) {
             return;
         }
 
-        let minHits = Infinity;
-        for (let i = 0; i < defenses.length; i++) {
-            const hits = defenses[i].hits;
-            if (hits < minHits) {
-                minHits = hits;
-            }
+        let totalHits = 0;
+        for (const s of structures) {
+            totalHits += s.hits;
         }
-
-        if (!Number.isFinite(minHits)) {
-            return;
-        }
+        const avgHits = totalHits / structures.length;
 
         const rcl = room.controller ? room.controller.level : 0;
-        let baselineHits = minHits;
+        let baselineHits = avgHits;
 
         if (rcl > 0) {
             baselineHits = Math.max(rcl * DEFENCE.WALL_STEP_HITS, baselineHits);

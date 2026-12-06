@@ -21,7 +21,7 @@ import constructionManager from './manager.construction';
 import expansionManager from './manager.expansion';
 
 import logisticsManager from './manager.logistics';
-import './manager.military';
+
 import roleManager from './manager.role';
 import market from './manager.market';
 import pixels from './manager.pixels';
@@ -29,40 +29,6 @@ import linkManager from './manager.link';
 import roomCache from './utils.RoomCache';
 import RollingAverage from './utils.RollingAverage';
 import DynamicEnergyFlow from './dynamicEnergyFlow';
-
-import debugConsole from "./utils.debugConsole";
-import { log } from 'node:console';
-global.RoomInfo = function () {
-    let answer = "\n--- 🏰 Controller Progress Report ---\n";
-
-
-
-    // Φιλτράρουμε τα δωμάτια που μας ανήκουν και έχουμε ορατότητα
-    const myRooms: Room[] = Object.values(Game.rooms).filter(r => r.controller && r.controller.my);
-
-    if (myRooms.length === 0) return "No rooms with active visibility found.";
-
-    for (const room of myRooms) {
-        const controller = room.controller;
-
-        // Αν είναι Level 8, δεν υπάρχει πρόοδος προς το επόμενο level
-        if (controller.level === 8) {
-            answer += `Room ${room.name}: [Lvl ${controller.level}] - Max Level ✨\n`;
-            continue;
-        }
-        const remaining = controller.progressTotal - controller.progress;
-        const progressPercent = (controller.progress / controller.progressTotal) * 100;
-
-        // Μορφοποίηση χιλιάδων
-        const formattedRemaining = remaining.toLocaleString('el-GR');
-
-
-        answer += `Room ${room.name}: [Lvl ${controller.level}] -> ${formattedRemaining} left (${progressPercent.toFixed(2)}% done)\n`;
-    }
-
-    return answer;
-}; // Βοηθητική συνάρτηση για οπτική πληροφόρηση
-
 const cpuRollingAverage = new RollingAverage(20);
 module.exports.loop = function () {
     var startCpu = Game.cpu.getUsed();
@@ -98,19 +64,25 @@ module.exports.loop = function () {
         //console.log(`🏠 Επεξεργασία δωματίου: ${roomName} (RCL: ${room.controller.level})`);
         runAndCatch((name: string) => DynamicEnergyFlow.refresh(room), "Error on DynamicEnergyFlow (" + roomName + ")", roomName);
         // HIGH PRIORITY - Πάντα τρέχουν
-        runAndCatch((name: string) => defenceManager.run(name), "Error on defenceManager (" + roomName + ")", roomName);
+        //runAndCatch((name: string) => defenceManager.run(name), "Error on defenceManager (" + roomName + ")", roomName);
 
         //runAndCatch((name) => militaryController.run(name), "Error on militaryController (" + roomName + ")", roomName);
 
-        runAndCatch((name: string) => logisticsManager.run(name), "Error on logisticsManager (" + roomName + ")", roomName);
+        //runAndCatch((name: string) => logisticsManager.run(name), "Error on logisticsManager (" + roomName + ")", roomName);
 
-        runAndCatch((name: string) => linkManager.run(name), "error on linkmanager (" + roomName + ")", roomName);
+        //runAndCatch((name: string) => linkManager.run(name), "error on linkmanager (" + roomName + ")", roomName);
 
-        runAndCatch((name: string) => constructionManager.run(name), "error on constructionManager (" + roomName + ")", roomName);
-        runAndCatch((name: string) => market.run(name), "error on market (" + roomName + ")", roomName);
-
+        //runAndCatch((name: string) => constructionManager.run(name), "error on constructionManager (" + roomName + ")", roomName);
+        //runAndCatch((name: string) => market.run(name), "error on market (" + roomName + ")", roomName);
 
         //Οπτική πληροφόρηση
+        if (!Memory.debug) {
+            Memory.debug = {};
+        }
+        if (!Memory.debug.status) {
+            Memory.debug.status = false;
+
+        }
         if (Memory.debug.status) {
             showRoomInfo(room);
         }
@@ -119,7 +91,7 @@ module.exports.loop = function () {
     runAndCatch(() => roleManager.run(), "Error on roleManager");
 
     runAndCatch(() => spawnManager.run(), "error on spawnManager");
-    runAndCatch(() => expansionManager.run(), "error on expansionManager");
+    //runAndCatch(() => expansionManager.run(), "error on expansionManager");
 
     runAndCatch(pixels.run, "Error on pixels");
     var endCpu = Game.cpu.getUsed();
@@ -131,29 +103,58 @@ module.exports.loop = function () {
         }
     }
 };
-function runAndCatch(action, message, ...args) {
+/**
+ * Εκτελεί με ασφάλεια μια συνάρτηση μέσα σε `try / catch` μπλοκ, ώστε ένα σφάλμα
+ * σε μεμονωμένο manager ή module να μην ρίξει ολόκληρο το tick loop.
+ *
+ * @template TArgs - Τύποι των ορισμάτων που δέχεται η συνάρτηση `action`.
+ * @template TResult - Τύπος της τιμής επιστροφής της συνάρτησης `action`.
+ * @param action - Η συνάρτηση ή callback που πρόκειται να εκτελεστεί.
+ * @param message - Περιγραφικό μήνυμα σφάλματος που θα εκτυπωθεί σε περίπτωση exception.
+ * @param args - Προαιρετικά ορίσματα που θα περαστούν στην `action`.
+ * @returns Την τιμή επιστροφής της `action` αν εκτελεστεί επιτυχώς, αλλιώς `undefined`.
+ */
+function runAndCatch<TArgs extends unknown[], TResult = void>(
+    action: (...args: TArgs) => TResult,
+    message: string,
+    ...args: TArgs
+): TResult | undefined {
     try {
-        action(...args);
-    } catch (error) {
-        console.log(`${message}: ${error.message}</span>`);
+        return action(...args);
+    } catch (error: unknown) {
+        // Ασφαλής εξαγωγή μηνύματος και stack trace ανεξάρτητα από το τι πετάχτηκε
+        const errorMessage: string = error instanceof Error ? error.message : String(error);
+        const errorStack: string | undefined = error instanceof Error ? error.stack : undefined;
+
+        console.log(`${message}: ${errorMessage}</span>`);
+
         // Προαιρετικά: εκτύπωσε και το stack trace αν είσαι σε debug mode
-        console.log(error.stack);
+        if (errorStack) {
+            console.log(errorStack);
+        }
+
+        return undefined;
     }
 } // end of runAndCatch
 function respawnDetection() {
-    // Στην αρχή του main.js
-    if (!Memory.lastRoomReset || (Memory.lastRoomReset + 20 < Game.time)) {
-        console.log("Respawn detected or Memory reset! Cleaning...");
-        roomCache.forceRefreshAll();
-        // Μηδενισμός όλων των απαραίτητων δομών
-        //Memory.creeps = {};
-        Memory.rooms = {}; // Προσοχή: αυτό διαγράφει και τα populationLimits!
+    // 1. Πραγματική ένδειξη respawn / νέας μνήμης:
+    // Δεν υπάρχουν spawns και σχεδόν κανένα creep, ή δεν έχει αρχικοποιηθεί η μνήμη.
+    const noSpawns = Object.keys(Game.spawns).length === 0;
+    const noCreeps = Object.keys(Game.creeps).length === 0;
 
-        // Αποθήκευση του τρέχοντος χρόνου για να μην ξανατρέξει
+    if (!Memory.bootstrapped || (noSpawns && noCreeps && Game.time > 50)) {
+        console.log("[Respawn/Reset] Resetting stale memory and room cache...");
+        roomCache.forceRefreshAll();
+
+        // Κρατήστε ή ξαναχτίστε κρίσιμες ρυθμίσεις αντί να τις χάνετε σιωπηλά
+        Memory.rooms = {};
         Memory.lastRoomReset = Game.time;
+        Memory.bootstrapped = true;
+        return;
     }
-}
-function showRoomInfo(room) {
+
+} // end of respawnDetection
+function showRoomInfo(room: Room) {
     const visual = new RoomVisual(room.name);
     const creeps = room.find(FIND_MY_CREEPS);
 
@@ -186,75 +187,3 @@ function showRoomInfo(room) {
     logisticsManager.showRoomInfo(room.name);
 
 }; // end of showRoomInfo(room)
-/**
- * Screeps Room Data Exporter
- * * Χρήση στην κονσόλα: exportRoom('E12S28')
- */
-
-global.exportRoom = function (roomName) {
-    const room = Game.rooms[roomName];
-    if (!room) {
-        return "Error: Δεν έχω visibility στο δωμάτιο " + roomName;
-    }
-
-    // 1. Βασικές πληροφορίες
-    const output = {
-        name: room.name,
-        shard: Game.shard.name,
-        rcl: room.controller ? room.controller.level : 0,
-        buildings: {},
-        controller: room.controller ? { x: room.controller.pos.x, y: room.controller.pos.y } : null,
-        terrain: {
-            wall: [],
-            swamp: []
-        },
-        sources: [],
-        mineral: null
-    };
-
-    // 2. Επεξεργασία Terrain (Σάρωση όλου του grid 50x50)
-    const terrain = room.getTerrain();
-    for (let y = 0; y < 50; y++) {
-        for (let x = 0; x < 50; x++) {
-            const t = terrain.get(x, y);
-            if (t === TERRAIN_MASK_WALL) {
-                output.terrain.wall.push({ x, y });
-            } else if (t === TERRAIN_MASK_SWAMP) {
-                output.terrain.swamp.push({ x, y });
-            }
-        }
-    }
-
-    // 3. Επεξεργασία Κτιρίων (Structures)
-    // Ομαδοποίηση ανά τύπο κτιρίου
-    const structures = room.find(FIND_STRUCTURES);
-    structures.forEach(s => {
-        // if (s.structureType === STRUCTURE_CONTROLLER) return; // Το έχουμε ήδη σε ξεχωριστό field
-
-        if (!output.buildings[s.structureType]) {
-            output.buildings[s.structureType] = [];
-        }
-        output.buildings[s.structureType].push({ x: s.pos.x, y: s.pos.y });
-    });
-
-    // 4. Sources
-    const sources = room.find(FIND_SOURCES);
-    sources.forEach(s => {
-        output.sources.push({ x: s.pos.x, y: s.pos.y });
-    });
-
-    // 5. Mineral
-    const minerals = room.find(FIND_MINERALS);
-    if (minerals.length > 0) {
-        output.mineral = {
-            x: minerals[0].pos.x,
-            y: minerals[0].pos.y,
-            mineralType: minerals[0].mineralType
-        };
-    }
-
-    // Επιστροφή σε μορφή string για εύκολο copy από το log
-    console.log("--- ROOM EXPORT DATA: " + roomName + " ---");
-    console.log(JSON.stringify(output));
-    return "Done! Ελέγξτε το console log για το JSON.";
-};

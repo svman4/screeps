@@ -21,7 +21,7 @@ import constructionManager from './manager.construction';
 import expansionManager from './manager.expansion';
 
 import logisticsManager from './manager.logistics';
-
+import militaryController from './manager.military';
 import roleManager from './manager.role';
 import market from './manager.market';
 import pixels from './manager.pixels';
@@ -64,9 +64,9 @@ module.exports.loop = function () {
         //console.log(`🏠 Επεξεργασία δωματίου: ${roomName} (RCL: ${room.controller.level})`);
         runAndCatch((name: string) => DynamicEnergyFlow.refresh(room), "Error on DynamicEnergyFlow (" + roomName + ")", roomName);
         // HIGH PRIORITY - Πάντα τρέχουν
-        //runAndCatch((name: string) => defenceManager.run(name), "Error on defenceManager (" + roomName + ")", roomName);
+        runAndCatch((name: string) => defenceManager.run(name), "Error on defenceManager (" + roomName + ")", roomName);
 
-        //runAndCatch((name) => militaryController.run(name), "Error on militaryController (" + roomName + ")", roomName);
+        runAndCatch((name) => militaryController.run(name), "Error on militaryController (" + roomName + ")", roomName);
 
         //runAndCatch((name: string) => logisticsManager.run(name), "Error on logisticsManager (" + roomName + ")", roomName);
 

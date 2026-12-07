@@ -1,4 +1,5 @@
 import roomCache from "./utils.RoomCache";
+import debugConsole from './utils.debugConsole';
 export class MilitaryController {
     /**
          * Κύρια λειτουργία - ελέγχει αν χρειαζόμαστε στρατό και τον δημιουργεί
@@ -6,7 +7,7 @@ export class MilitaryController {
     run(roomName: string): void {
         const room = Game.rooms[roomName];
         if (!room) return;
-
+        debugConsole.debugText("MilitaryController", "Start " + roomName);
         const hostiles = roomCache.in(roomName).hostileCreeps;
         const towers = roomCache.in(roomName).groupedStructures[STRUCTURE_TOWER] || [] as StructureTower[];
 

@@ -154,8 +154,9 @@ class SpawnManager {
         if (limits[POPULATION_GLOBAL_CONFIG.MEMORY_KEY_PARTS]) {
             for (const role in limits[POPULATION_GLOBAL_CONFIG.MEMORY_KEY_PARTS]) {
                 const targetParts = limits[POPULATION_GLOBAL_CONFIG.MEMORY_KEY_PARTS][role];
-                const currentParts = this.countPartsInRoom(roomName, role);
-
+                const activeParts = this.countPartsInRoom(roomName, role);
+                const spawningParts = this.countSpawningPartsInRoom(roomName, role);
+                const currentParts = activeParts + spawningParts;
                 this.handlePartsBasedNeed(roomName, role, currentParts, targetParts);
             }
         }
@@ -191,6 +192,36 @@ class SpawnManager {
         });
 
     } // end of checkRoomNeeds
+    /**
+ * Μετράει τα body parts των creeps που βρίσκονται σε διαδικασία spawn στο δωμάτιο για το δοθέν role.
+ * @param {string} roomName
+ * @param {string} role
+ * @returns {number}
+ */
+    private countSpawningPartsInRoom(roomName: string, role: string): number {
+        const room = Game.rooms[roomName];
+        if (!room) return 0;
+
+        const spawns = roomCache.in(roomName).groupedStructures[STRUCTURE_SPAWN] as StructureSpawn[];
+        let totalSpawningParts = 0;
+
+        for (const spawn of spawns) {
+            if (!spawn.spawning) continue;
+
+            const spawningName = spawn.spawning.name;
+            const creepMemory = Memory.creeps[spawningName];
+            const spawningRole = creepMemory ? creepMemory.role : null;
+
+            if (spawningRole !== role) continue;
+
+            const creep = Game.creeps[spawningName];
+            if (creep && Array.isArray(creep.body)) {
+                totalSpawningParts += creep.body.length;
+            }
+        }
+
+        return totalSpawningParts;
+    } // end of countSpawingPartsInRoom
     /**
      * Διαχείριση αναγκών με βάση το ΠΛΗΘΟΣ των creeps (π.χ. Harvesters).
      */
@@ -277,6 +308,7 @@ class SpawnManager {
     public addRoleToQueue(roomName: string, role: creepRole, budget: number, body: BodyPartConstant[], memory = {}, targetRoom = ""): void {
         if (!body || body.length === 0) {
             debugConsole.debugText("Spawn", "empty body for " + role + " at " + roomName);
+            return;
         }
         const request: SpawnRequest = {
             role: role,
@@ -288,7 +320,7 @@ class SpawnManager {
             memory: memory,
             addedAt: Game.time
         };
-        //debugConsole.debugObject("spawnManager", "roleToQueue", request);
+        debugConsole.debugObject("spawnManager", "roleToQueue", request);
         this.queue.add(request);
     }
 

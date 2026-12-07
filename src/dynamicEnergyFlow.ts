@@ -16,7 +16,7 @@ class DynamicEnergyFlow {
          return;
       }
 
-      // Optional: If you want this to strictly run only on your refresh interval ticks:
+      debugConsole.debugText("DynamicEnergyyFlow", "Start " + room.name);
       if (Game.time % DYNAMIC_ENERGY_FLOW_CONSTANT.REFRESH_RATE !== 0)
          return;
 

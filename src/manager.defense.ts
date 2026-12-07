@@ -1,6 +1,6 @@
 import roomCache from './utils.RoomCache';
 import { DEFENCE } from './constants';
-
+import debugConsole from "./utils.debugConsole";
 
 
 class DefenceManager {
@@ -10,6 +10,7 @@ class DefenceManager {
      * @param roomName Το όνομα του δωματίου που πρέπει να διαχειριστεί.
      */
     public run(roomName: string): void {
+        debugConsole.debugText("DefenceManager", "Start " + roomName);
         const room: Room = Game.rooms[roomName];
         if (!room)
             return;

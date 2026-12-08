@@ -7,7 +7,7 @@ export class MilitaryController {
     run(roomName: string): void {
         const room = Game.rooms[roomName];
         if (!room) return;
-        debugConsole.debugText("MilitaryController", "Start " + roomName);
+        //    debugConsole.debugText("MilitaryController", "Start " + roomName);
         const hostiles = roomCache.in(roomName).hostileCreeps;
         const towers = roomCache.in(roomName).groupedStructures[STRUCTURE_TOWER] || [] as StructureTower[];
 

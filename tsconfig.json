@@ -9,7 +9,7 @@
     "checkJs": false,
     "outDir": "./dist", // Εδώ θα αποθηκεύονται τα ξεχωριστά .js αρχεία
     "rootDir": "./src", // Ο φάκελος με τον πηγαίο κώδικα σου
-    "sourceMap": true,
+    "sourceMap": false,
     "types": [
       "node",
       "screeps",

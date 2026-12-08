@@ -194,7 +194,7 @@ export class PopulationManager {
      */
     private _distributeWorkQuotas(context: IContext, limits: IPopulationLimits) {
         let availableEnergyPerTick = this.calculateAvailableEnergyPerTick(context); // πόσα energy ανά tick μπορούμε να χρησιμοποιήσουμε.
-
+        debugConsole.debugObject("PopulationManager", "limits ", limits);
         let builderWork = 0;
         let upgraderWork = 1 * POPULATION_MODULE_CONFIG.UPGRADE_EFFICIENCY; // Το λιγότερο 1 work για upgrade.
 
@@ -300,34 +300,34 @@ export class PopulationManager {
     private _getStorageLimits(context: IContext): IPopulationLimits {
 
         let limits: IPopulationLimits = {
-            [POPULATION_GLOBAL_CONFIG.MEMORY_KEY_CREEP]: {
+            creeps: {
                 [ROLES.SIMPLE_HARVESTER]: 0,
                 [ROLES.STATIC_HARVESTER]: context.sources.length * POPULATION_MODULE_CONFIG.STATIC_HARVESTERS_PER_SOURCE
             },
-            [POPULATION_GLOBAL_CONFIG.MEMORY_KEY_PARTS]: {
-                [ROLES.HAULER]: this._calculateCarryQuota(context),
-                [ROLES.UPGRADER]: 0,
-                [ROLES.BUILDER]: 0
+            parts: {
+                [ROLES.HAULER]: 3,
+                [ROLES.UPGRADER]: 1,
+                [ROLES.BUILDER]: 5
             },
             isRecovery: false,
-            parts: undefined
+
         };
         this._distributeWorkQuotas(context, limits);
         return limits;
     }
     private _getNoContainerLimits(context: IContext): IPopulationLimits {
         let limits: IPopulationLimits = {
-            [POPULATION_GLOBAL_CONFIG.MEMORY_KEY_CREEP]: {
+            creeps: {
                 [ROLES.SIMPLE_HARVESTER]: context.sources.length,
                 [ROLES.STATIC_HARVESTER]: context.sources.length * POPULATION_MODULE_CONFIG.STATIC_HARVESTERS_PER_SOURCE
+            }
+            ,
+            parts: {
+                [ROLES.HAULER]: 0,
+                [ROLES.UPGRADER]: 0,
+                [ROLES.BUILDER]: 0
             },
-            [POPULATION_GLOBAL_CONFIG.MEMORY_KEY_PARTS]: {
-                [ROLES.HAULER]: 3,
-                [ROLES.UPGRADER]: 1,
-                [ROLES.BUILDER]: 5
-            },
-            isRecovery: false,
-            parts: undefined
+            isRecovery: false
         };
         this._distributeWorkQuotas(context, limits);
         return limits;
@@ -335,17 +335,16 @@ export class PopulationManager {
 
     private _getContainerLimits(context: IContext): IPopulationLimits {
         let limits: IPopulationLimits = {
-            [POPULATION_GLOBAL_CONFIG.MEMORY_KEY_CREEP]: {
+            creeps: {
                 [ROLES.SIMPLE_HARVESTER]: 1, //Math.ceil(context.sources.length * POPULATION_MODULE_CONFIG.SIMPLE_HARVESTERS_PER_SOURCE/4),
                 [ROLES.STATIC_HARVESTER]: context.sources.length * POPULATION_MODULE_CONFIG.STATIC_HARVESTERS_PER_SOURCE
             },
-            [POPULATION_GLOBAL_CONFIG.MEMORY_KEY_PARTS]: {
+            parts: {
                 [ROLES.HAULER]: Math.ceil(this._calculateCarryQuota(context) / 1),
-                [ROLES.UPGRADER]: 2,
-                [ROLES.BUILDER]: 2
+                [ROLES.UPGRADER]: 0,
+                [ROLES.BUILDER]: 0
             },
             isRecovery: false,
-            parts: undefined
         };
         this._distributeWorkQuotas(context, limits);
         return limits;
@@ -353,18 +352,16 @@ export class PopulationManager {
 
     private _getEarlyGameLimits(context: IContext): IPopulationLimits {
         let limits: IPopulationLimits = {
-            [POPULATION_GLOBAL_CONFIG.MEMORY_KEY_CREEP]: {
+            creeps: {
                 [ROLES.SIMPLE_HARVESTER]: context.sources.length * POPULATION_MODULE_CONFIG.SIMPLE_HARVESTERS_PER_SOURCE,
                 [ROLES.STATIC_HARVESTER]: 0, //context.sources.length //* POPULATION_MODULE_CONFIG.STATIC_HARVESTERS_PER_SOURCE
             },
-            [POPULATION_GLOBAL_CONFIG.MEMORY_KEY_PARTS]: {
+            parts: {
                 [ROLES.HAULER]: 0,
                 [ROLES.UPGRADER]: 2,
                 [ROLES.BUILDER]: 0
-                // this._calculateCarryQuota(context)
             },
-            isRecovery: false,
-            parts: undefined
+            isRecovery: false
         };
         //this._distributeWorkQuotas(context, limits);
         return limits;
@@ -372,7 +369,7 @@ export class PopulationManager {
 
     private _getRecoveryLimits(context: IContext): IPopulationLimits {
         return {
-            [POPULATION_GLOBAL_CONFIG.MEMORY_KEY_CREEP]: {
+            creeps: {
                 [ROLES.SIMPLE_HARVESTER]: 4,
                 [ROLES.STATIC_HARVESTER]: 0
             },

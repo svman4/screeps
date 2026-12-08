@@ -16,7 +16,7 @@ class DynamicEnergyFlow {
          return;
       }
 
-      debugConsole.debugText("DynamicEnergyyFlow", "Start " + room.name);
+      //debugConsole.debugText("DynamicEnergyyFlow", "Start " + room.name);
       if (Game.time % DYNAMIC_ENERGY_FLOW_CONSTANT.REFRESH_RATE !== 0)
          return;
 

@@ -72,7 +72,7 @@ module.exports.loop = function () {
 
         //runAndCatch((name: string) => linkManager.run(name), "error on linkmanager (" + roomName + ")", roomName);
 
-        //runAndCatch((name: string) => constructionManager.run(name), "error on constructionManager (" + roomName + ")", roomName);
+        runAndCatch((name: string) => constructionManager.run(name), "error on constructionManager (" + roomName + ")", roomName);
         //runAndCatch((name: string) => market.run(name), "error on market (" + roomName + ")", roomName);
 
         //Οπτική πληροφόρηση

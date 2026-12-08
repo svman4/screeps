@@ -14,7 +14,7 @@
  */
 
 export class SpawnQueue {
-    private data: SpawnRequest[];
+    private data: SpawnRequest[] = [];
     private _needsSort: boolean = true;
     constructor() {
         // Καθαρισμός αν η ουρά μείνει "κολλημένη" για πάνω από 500 ticks
@@ -33,11 +33,17 @@ export class SpawnQueue {
      */
     public add(request: SpawnRequest): boolean {
         // Έλεγχος για αποφυγή spamming ίδιων αιτημάτων
-        const isAlreadyInQueue = this.data.some(r =>
-            r.role === request.role &&
-            r.targetRoom === (request.targetRoom || request.homeRoom) &&
-            (!request.memory || r.memory.sourceId === request.memory.sourceId)
-        );
+        const reqRoom = request.targetRoom ?? request.homeRoom;
+        const reqSourceId = request.memory?.sourceId;
+        const isAlreadyInQueue = this.data.some(r => {
+            const queuedRoom = r.targetRoom ?? r.homeRoom;
+            const queuedSourceId = r.memory?.sourceId;
+            return (
+                r.role === request.role &&
+                reqRoom === queuedRoom &&
+                reqSourceId === queuedSourceId
+            );
+        });
 
         if (!isAlreadyInQueue) {
             this.data.push(request);

@@ -6,6 +6,7 @@ import { RoomCacheData, World } from "./utils.RoomCache";
 import { MEMORY_KEYS as CONSTRUCTION_MEMORY_KEYS } from "./manager.construction";
 import { ITask } from "./manager.logistics";
 import { FSMMemory } from './utils.fsm';
+import StaticHarvester from "./role.staticHarvester";
 declare global {
     interface Memory {
         expansionCheckTime?: number;
@@ -40,6 +41,7 @@ declare global {
 
         [POPULATION_GLOBAL_CONFIG.MEMORY_KEY]?: IPopulationLimits,
     }
+    type RoleNumberMap = Partial<Record<creepRole, number>>;
     type creepRole = typeof ROLES[keyof typeof ROLES];
     interface CreepMemory {
         role?: creepRole;
@@ -87,13 +89,11 @@ declare global {
         txCost: number;
     }
     interface IPopulationLimits {
-        parts: {
-            "upgrader": number,
-            'builder': number
-        };
+        creeps: RoleNumberMap;
+        parts: RoleNumberMap;
         isRecovery: boolean;
-
     }
+
     interface BestSellOrder extends Order {
         amountToDeal: number;
     }

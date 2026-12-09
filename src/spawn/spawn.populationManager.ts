@@ -194,7 +194,8 @@ export class PopulationManager {
      */
     private _distributeWorkQuotas(context: IContext, limits: IPopulationLimits) {
         let availableEnergyPerTick = this.calculateAvailableEnergyPerTick(context); // πόσα energy ανά tick μπορούμε να χρησιμοποιήσουμε.
-        //debugConsole.debugObject("PopulationManager", "limits ", limits);
+        debugConsole.debugObject("PopulationManager", "context ", context);
+        debugConsole.debugText("PopulationManager", "" + availableEnergyPerTick);
         let builderWork = 0;
         let upgraderWork = 1 * POPULATION_MODULE_CONFIG.UPGRADE_EFFICIENCY; // Το λιγότερο 1 work για upgrade.
 
@@ -213,6 +214,7 @@ export class PopulationManager {
         // Τα όρια πλέον αποθηκεύονται στο nested object 'parts'
         limits.parts[ROLES.UPGRADER] = Math.max(Math.floor(upgraderWork), 1);
         limits.parts[ROLES.BUILDER] = Math.floor(builderWork);
+        debugConsole.debugObject("PopulationManager", "limits ", limits);
     } // end of _distributeWorkQuotas
 
     /**
@@ -305,9 +307,9 @@ export class PopulationManager {
                 [ROLES.STATIC_HARVESTER]: context.sources.length * POPULATION_MODULE_CONFIG.STATIC_HARVESTERS_PER_SOURCE
             },
             parts: {
-                [ROLES.HAULER]: 3,
-                [ROLES.UPGRADER]: 1,
-                [ROLES.BUILDER]: 5
+                [ROLES.HAULER]: Math.ceil(this._calculateCarryQuota(context) / 1),
+                [ROLES.UPGRADER]: 0,
+                [ROLES.BUILDER]: 0,
             },
             isRecovery: false,
 
@@ -315,6 +317,12 @@ export class PopulationManager {
         this._distributeWorkQuotas(context, limits);
         return limits;
     } // end of _getStorageLimits
+    /**
+     * 
+     * @param context 
+     * @returns 
+     * @deprecated
+     */
     private _getNoContainerLimits(context: IContext): IPopulationLimits {
         let limits: IPopulationLimits = {
             creeps: {
@@ -336,7 +344,7 @@ export class PopulationManager {
     private _getContainerLimits(context: IContext): IPopulationLimits {
         let limits: IPopulationLimits = {
             creeps: {
-                [ROLES.SIMPLE_HARVESTER]: 1, //Math.ceil(context.sources.length * POPULATION_MODULE_CONFIG.SIMPLE_HARVESTERS_PER_SOURCE/4),
+                [ROLES.SIMPLE_HARVESTER]: 0, //Math.ceil(context.sources.length * POPULATION_MODULE_CONFIG.SIMPLE_HARVESTERS_PER_SOURCE/4),
                 [ROLES.STATIC_HARVESTER]: context.sources.length * POPULATION_MODULE_CONFIG.STATIC_HARVESTERS_PER_SOURCE
             },
             parts: {

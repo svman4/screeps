@@ -3,32 +3,21 @@ main.js
  Version 1.3.1 
     έγινε σχόλιο η expansion.run()
  Version 1.3.0
-
- TODO Στο rcl=3 να φτιάχνεται το πρώτο remote room. Static harverster και remoteHauler χωρίς preserve. Στο 4 μετά τη δημιουργία του storage το δεύτερο
- ΘΑ πρέπει να φτιάχνονται δρόμοι άμεσα ή σε επόμενα rcl?
- TODO αλλαγή από builder/upgrader σε taskManager.
- -Δημιουργία role worker
- 
-
-TODO όταν ο hauler δεν έχει δουλειά να πηγαίνει κάπου εκτός δρόμου. Ειδικά σε μεγάλα επίπεδα
-
-//TODO ο scorer του consturction να χτίζει πρώτα το controller container και μετά αυτά των πηγών.
-// Sto ρψλ=3 να χτίζνται οι δρόμοι center-->sources και center-->controller
  */
-import spawnManager from './spawn/manager.spawn';
+import spawnManager from '@/spawn/manager.spawn';
 import defenceManager from '@/military/defence/manager.defense';
 import constructionManager from '@/construction/manager.construction';
 import expansionManager from '@/manager.expansion';
 
 import logisticsManager from '@/logistic/manager.logistics';
 import militaryController from '@/military/manager.military';
-import roleManager from './role/manager.role';
-import market from './manager.market';
-import pixels from './manager.pixels';
-import linkManager from './manager.link';
-import roomCache from './utils/utils.RoomCache';
-import RollingAverage from './utils/utils.RollingAverage';
-import DynamicEnergyFlow from './dynamicEnergyFlow';
+import roleManager from '@/role/manager.role';
+import market from '@/manager.market';
+import pixels from '@/manager.pixels';
+import linkManager from '@/manager.link';
+import roomCache from '@/utils/utils.RoomCache';
+import RollingAverage from '@/utils/utils.RollingAverage';
+import DynamicEnergyFlow from '@/dynamicEnergyFlow';
 const cpuRollingAverage = new RollingAverage(20);
 module.exports.loop = function () {
     var startCpu = Game.cpu.getUsed();

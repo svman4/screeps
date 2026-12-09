@@ -66,7 +66,8 @@ export class LinkManager {
             this.initRoomData(roomName);
         }
         const dataInfo = this.info[roomName];
-        if (roomCache.in(roomName).groupedStructures[STRUCTURE_LINK].length < 2) {
+        const links = roomCache.in(roomName).groupedStructures[STRUCTURE_LINK];
+        if (!links || links.length < 2) {
             return;
         }
 
@@ -99,6 +100,9 @@ export class LinkManager {
      * Κατηγοριοποιεί τα links βάσει θέσης και ενημερώνει τη μνήμη.
      */
     categorizeLinks(data: RoomLinkData): void {
+        if (!data) {
+            return;
+        }
         const senders: StructureLink[] = [];
         const receivers: StructureLink[] = [];
         let storageLink: StructureLink = null;

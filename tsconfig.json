@@ -17,10 +17,9 @@
     "noUnusedLocals": false,
     "noUnusedParameters": false,
     "noEmitOnError": false,
-    "baseUrl": ".",
     "paths": {
       "@/*": [
-        "src/*"
+        "./src/*"
       ]
     }
   },

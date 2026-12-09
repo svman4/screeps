@@ -26,6 +26,11 @@ export const DEFENCE = {
    DEFAULT_WALL_LIMIT_HITS: 1000,
    /** Ελάχιστο ποσοστό energy (70%) για επισκευή όσο υπάρχουν εχθροί */
    HOSTILE_REPAIR_ENERGY_RATIO: 0.7,
+   REFRESH_WALL_THRESHOLD_INTERVAL: 3000,
+   /**
+    * Κάθε πότε θα ελέγχει για χτυπημένα τοίχη ή άλλα structures.
+    */
+   REPAIR_DEFENCE_INTERVAL: 10,
    /**
   * Κατώτατο όριο ποσοστού hits (0.0 - 1.0) κάτω από το οποίο επισκευάζονται
   * οι υπόλοιπες μη κρίσιμες δομές (όπως roads και containers).

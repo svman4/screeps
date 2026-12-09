@@ -4,6 +4,7 @@ import debugConsole from "@/utils/utils.debugConsole";
 
 
 class DefenceManager {
+    private damagedStructures: Record<string, Structure[]> = {};
 
     /**
      * Η κύρια συνάρτηση ελέγχου των Towers σε ένα συγκεκριμένο δωμάτιο.
@@ -14,8 +15,11 @@ class DefenceManager {
         const room: Room = Game.rooms[roomName];
         if (!room)
             return;
-        if (Game.time % 3000 === 0) {
+        if (Game.time % DEFENCE.REFRESH_WALL_THRESHOLD_INTERVAL === 0) {
             this.refreshWallThreshold(room);
+        }
+        if (Game.time % DEFENCE.REPAIR_DEFENCE_INTERVAL === 0) {
+            this.findDamagedStructures(roomName);
         }
         const cache = roomCache.in(roomName);
         const rawTowers = cache.groupedStructures ? cache.groupedStructures[STRUCTURE_TOWER] : null;
@@ -58,14 +62,78 @@ class DefenceManager {
 
             // 3. Έξυπνη επισκευή - μόνο όταν έχουμε αρκετή energy ή δεν υπάρχουν απειλές
             if (this.shouldRepair(tower, hostiles)) {
-                const repairTarget = this.findBestRepairTarget(tower, room);
+                const repairTarget = this.findBestTargetForTower(roomName, tower);
                 if (repairTarget) {
                     tower.repair(repairTarget);
                 }
             }
         }
     } // end of run
+    private findBestTargetForTower(roomName: string, tower: StructureTower): AnyStructure | null {
+        let damStructure = this.damagedStructures[roomName][0] as AnyStructure;
 
+        const limit = Memory.rooms[roomName]["wallLimit"];
+        let isDamaged = (damStructure.structureType === STRUCTURE_WALL || damStructure.structureType === STRUCTURE_RAMPART) ?
+            damStructure.hits < limit :
+            damStructure.hits < damStructure.hitsMax * DEFENCE.OTHER_REPAIR_HITS_RATIO;
+
+
+        while (!damStructure || isDamaged === false) {
+            this.damagedStructures[roomName].shift;
+            if (this.damagedStructures[roomName].length === 0) {
+                return null;
+            }
+            damStructure = this.damagedStructures[roomName][0] as AnyStructure;
+
+            isDamaged = damStructure.structureType === STRUCTURE_WALL || damStructure.structureType === STRUCTURE_RAMPART ? damStructure.hits < limit : damStructure.hits < damStructure.hitsMax * DEFENCE.OTHER_REPAIR_HITS_RATIO;
+        }
+        return damStructure;
+    } // end of findBestTargetForTower()
+    private findDamagedStructures(roomName: string): void {
+        const structures = roomCache.in(roomName).structures as AnyStructure[];
+        const limit = Memory.rooms[roomName]["wallLimit"];
+        const damagedStructures = structures.filter(structure => {
+            if (structure.hits >= structure.hitsMax) return false;
+
+            // Προτεραιότητα σε κρίσιμες δομές
+            const criticalTypes = DEFENCE.CRITICAL_STRUCTURE_TYPES;
+
+            if (criticalTypes.includes(structure.structureType)) {
+                return true;
+            }
+
+            // Προστατευμένες δομές (τείχη/ramparts) - δυναμικά όρια
+            if (structure.structureType === STRUCTURE_WALL ||
+                structure.structureType === STRUCTURE_RAMPART) {
+
+                return structure.hits < limit;
+            }
+
+            // Άλλες δομές (roads, containers κλπ)
+            return structure.hits < structure.hitsMax * DEFENCE.OTHER_REPAIR_HITS_RATIO;
+        }
+        );
+
+        if (damagedStructures.length === 0) {
+            this.damagedStructures[roomName] = [];
+        } else {
+            // Ταξινόμηση βάσει προτεραιότητας
+            damagedStructures.sort((a, b) => {
+                const priorityA = this.getStructurePriority(a);
+                const priorityB = this.getStructurePriority(b);
+
+                if (priorityA !== priorityB) {
+                    return priorityB - priorityA;
+                }
+
+                // Αν ίδια προτεραιότητα, επέλεξε το πιο κατεστραμμένο
+                const damagePercentA = a.hits / a.hitsMax;
+                const damagePercentB = b.hits / b.hitsMax;
+                return damagePercentA - damagePercentB;
+            });
+            this.damagedStructures[roomName] = damagedStructures;
+        }
+    } // end of getDamagedStructures
 
 
     /**
@@ -180,52 +248,6 @@ class DefenceManager {
         return tower.store.getUsedCapacity(RESOURCE_ENERGY) > 0;
     }
 
-    /**
-     * Βρίσκει τον καλύτερο στόχο για επισκευή
-     */
-    private findBestRepairTarget(tower: StructureTower, room: Room): AnyStructure | null {
-        const structures = room.find(FIND_STRUCTURES, {
-            filter: structure => {
-                if (structure.hits >= structure.hitsMax) return false;
-
-                // Προτεραιότητα σε κρίσιμες δομές
-                const criticalTypes = DEFENCE.CRITICAL_STRUCTURE_TYPES;
-
-                if (criticalTypes.includes(structure.structureType)) {
-                    return true;
-                }
-
-                // Προστατευμένες δομές (τείχη/ramparts) - δυναμικά όρια
-                if (structure.structureType === STRUCTURE_WALL ||
-                    structure.structureType === STRUCTURE_RAMPART) {
-                    const limit = this.calculateWallLimit(room, room.controller ? room.controller.level : 1);
-                    return structure.hits < limit;
-                }
-
-                // Άλλες δομές (roads, containers κλπ)
-                return structure.hits < structure.hitsMax * DEFENCE.OTHER_REPAIR_HITS_RATIO;
-            }
-        });
-
-        if (structures.length === 0) return null;
-
-        // Ταξινόμηση βάσει προτεραιότητας
-        structures.sort((a, b) => {
-            const priorityA = this.getStructurePriority(a);
-            const priorityB = this.getStructurePriority(b);
-
-            if (priorityA !== priorityB) {
-                return priorityB - priorityA;
-            }
-
-            // Αν ίδια προτεραιότητα, επέλεξε το πιο κατεστραμμένο
-            const damagePercentA = a.hits / a.hitsMax;
-            const damagePercentB = b.hits / b.hitsMax;
-            return damagePercentA - damagePercentB;
-        });
-
-        return structures[0];
-    }
 
     /**
      * Επιστρέφει την προτεραιότητα μιας δομής (υψηλότερος αριθμός = υψηλότερη προτεραιότητα)
@@ -252,18 +274,6 @@ class DefenceManager {
         return priorities[structure.structureType] || 5;
     }
 
-    /**
-     * Υπολογίζει το όριο hits για τα τείχη/ramparts ανάλογα με το επίπεδο του controller
-     */
-    private calculateWallLimit(room: Room, controllerLevel: number): number {
-        // Δυναμικό όριο που αυξάνεται με το επίπεδο
-        let limit = 20000;
-        if (room && room.memory && room.memory.wallLimit) {
-            limit = room.memory.wallLimit;
-        }
-
-        return limit;
-    } // end of calculateWallLimit
 } // end of class
 
 export default new DefenceManager();

@@ -9,13 +9,15 @@ const isProd = process.env.BUILD === 'prod';
 
 // Ο φάκελος του τοπικού Screeps server (όπως ήταν στο package.json σου)
 const screepsServerDir = 'C:/Users/gerak/AppData/Local/Screeps/scripts/jayseegames_com___21025/testing';
+//const screepsServerDir = 'C:/Users/gerak/AppData/Local/Screeps/scripts/jayseegames_com___21025/testing';
 
 export default {
   input: 'src/main.ts',
   output: {
     file: 'dist/main.js',
     format: 'cjs', // CommonJS format που απαιτεί η μηχανή του Screeps
-    sourcemap: false//!isProd // Sourcemaps μόνο στο debug για εύκολο εντοπισμό σφαλμάτων
+    sourcemap: !isProd, // Sourcemaps μόνο στο debug για εύκολο εντοπισμό σφαλμάτων
+
   },
   // Αγνοούμε το lodash γιατί το παρέχει έτοιμο το περιβάλλον του Screeps
   external: ['lodash'],
@@ -41,7 +43,7 @@ export default {
         reserved: ['loop']
       },
       format: {
-        comments: false // Αφαιρεί όλα τα σχόλια
+        comments: true // Αφαιρεί όλα τα σχόλια
       }
     }),
     // Στο DEBUG: Αντιγράφουμε το dist/main.js (και το .map αν υπάρχει) στον server

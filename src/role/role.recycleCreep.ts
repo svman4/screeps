@@ -1,6 +1,6 @@
-import BaseRole from './role.base';
-import movementManager from './manager.movement';
-import roomCacheClass from './utils.RoomCache';
+import BaseRole from '@/role/role.base';
+import movementManager from '@/manager.movement';
+import roomCacheClass from '@/utils/utils.RoomCache';
 // Ορισμός τύπου για να σταματήσει να διαμαρτύρεται ο compiler
 const roomCache = roomCacheClass as any;
 

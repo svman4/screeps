@@ -1,6 +1,6 @@
-import roomCache from "./utils.RoomCache";
+import roomCache from "@/utils/utils.RoomCache";
 
-import { MOVEMENT_CONSTANTS } from "./constants";
+import { MOVEMENT_CONSTANTS } from "@/constants";
 type MoveTarget = RoomPosition | { pos: RoomPosition };
 
 

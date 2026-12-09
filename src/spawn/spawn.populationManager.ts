@@ -35,11 +35,11 @@
  * - Αν υπάρχει έστω και ένα container τότε αλλάζει η διαχείριση του πληθυσμού.
  * VERSION 1.1.0 Ακύρωση λειτουργίας storageContainer
  */
-import { ROLES, POPULATION_MODULE_CONFIG, POPULATION_GLOBAL_CONFIG } from "./constants";
-import debugConsole from "./utils.debugConsole";
+import { ROLES, POPULATION_MODULE_CONFIG, POPULATION_GLOBAL_CONFIG } from "@/constants";
+import debugConsole from "@/utils/utils.debugConsole";
 
-import roomCache from './utils.RoomCache';
-import { FSMMemory, FSM } from './utils.fsm';
+import roomCache from '@/utils/utils.RoomCache';
+import { FSMMemory, FSM } from '@/utils/utils.fsm';
 export interface IContext {
     room: Room,
     sources: Source[],
@@ -188,13 +188,13 @@ export class PopulationManager {
         }
 
         return Math.max(availableEnergyPerTick, 1);
-    }
+    } // end of calculateAvailableEnergyPerTick
     /**
      * Κατανομή των διαθέσιμων WORK parts σε Builders και Upgraders (Μπαίνουν στη λίστα 'parts').
      */
     private _distributeWorkQuotas(context: IContext, limits: IPopulationLimits) {
         let availableEnergyPerTick = this.calculateAvailableEnergyPerTick(context); // πόσα energy ανά tick μπορούμε να χρησιμοποιήσουμε.
-        debugConsole.debugObject("PopulationManager", "limits ", limits);
+        //debugConsole.debugObject("PopulationManager", "limits ", limits);
         let builderWork = 0;
         let upgraderWork = 1 * POPULATION_MODULE_CONFIG.UPGRADE_EFFICIENCY; // Το λιγότερο 1 work για upgrade.
 
@@ -213,7 +213,7 @@ export class PopulationManager {
         // Τα όρια πλέον αποθηκεύονται στο nested object 'parts'
         limits.parts[ROLES.UPGRADER] = Math.max(Math.floor(upgraderWork), 1);
         limits.parts[ROLES.BUILDER] = Math.floor(builderWork);
-    }
+    } // end of _distributeWorkQuotas
 
     /**
      * Υπολογισμός CARRY parts για Haulers βασισμένος σε Round-trip Distance.
@@ -260,7 +260,7 @@ export class PopulationManager {
         totalCarryRequired = (totalCarryRequired + POPULATION_MODULE_CONFIG.EXTENSION_CARRY_BONUS) * POPULATION_MODULE_CONFIG.DISTANCE_PADDING;
 
         return Math.ceil(totalCarryRequired);
-    }
+    } // end of _calculateCarryQuota
 
     /**
      * Δημιουργία Context για το δωμάτιο (Caching δεδομένων για τον υπολογισμό).
@@ -295,7 +295,7 @@ export class PopulationManager {
         };
 
         return answer;
-    }
+    } // end of _createContext
 
     private _getStorageLimits(context: IContext): IPopulationLimits {
 
@@ -314,7 +314,7 @@ export class PopulationManager {
         };
         this._distributeWorkQuotas(context, limits);
         return limits;
-    }
+    } // end of _getStorageLimits
     private _getNoContainerLimits(context: IContext): IPopulationLimits {
         let limits: IPopulationLimits = {
             creeps: {
@@ -331,7 +331,7 @@ export class PopulationManager {
         };
         this._distributeWorkQuotas(context, limits);
         return limits;
-    }
+    } // end of _getNoContainerLimits
 
     private _getContainerLimits(context: IContext): IPopulationLimits {
         let limits: IPopulationLimits = {
@@ -363,7 +363,7 @@ export class PopulationManager {
             },
             isRecovery: false
         };
-        //this._distributeWorkQuotas(context, limits);
+
         return limits;
     }
 

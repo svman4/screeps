@@ -1,6 +1,6 @@
-import { Harvester } from './role.harvester';
-import movementManager from './manager.movement';
-import { FSM } from './utils.fsm';
+import { Harvester } from '@/role/role.harvester';
+import movementManager from '@/manager.movement';
+import { FSM } from '@/utils/utils.fsm';
 
 const LDHarvesterStates = new FSM({
     COLLECTING: function (this: LDHarvester) {

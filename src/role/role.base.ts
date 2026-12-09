@@ -12,10 +12,10 @@
  * 1.1.0: Μετονομασία manageLifecycle & getRetirementThreshold.
  */
 
-import movementManager from './manager.movement';
-import { SPAWN_CONSTANTS } from "./constants";
-import { ICreepRole } from "./manager.role";
-import roomCache from "./utils.RoomCache";
+import movementManager from '@/manager.movement';
+import { SPAWN_CONSTANTS } from "@/constants";
+import { ICreepRole } from "@/role/manager.role";
+import roomCache from "@/utils/utils.RoomCache";
 
 
 abstract class BaseRole implements ICreepRole {

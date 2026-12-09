@@ -1,16 +1,16 @@
-import simpleHarvester from "./role.simpleHarvester";
-import Upgrader from "./role.upgrader";
-import staticHarvester from "./role.staticHarvester";
-import builder from "./role.builder";
-import claimer from "./role.claimer";
-import Scout from "./role.scout";
-import supporter from "./role.supporter";
-import lDHarvester from "./role.lDHarvester";
-import miner from "./role.miner";
-import recycleCreep from "./role.recycleCreep";
-import roomCache from "./utils.RoomCache";
-import { ROLES } from "./constants";
-import Hauler from "./role.Hauler";
+import simpleHarvester from "@/role/role.simpleHarvester";
+import Upgrader from "@/role/role.upgrader";
+import staticHarvester from "@/role/role.staticHarvester";
+import builder from "@/role/role.builder";
+import claimer from "@/role/role.claimer";
+import Scout from "@/role/role.scout";
+import supporter from "@/role/role.supporter";
+import lDHarvester from "@/role/role.lDHarvester";
+import miner from "@/role/role.miner";
+import recycleCreep from "@/role/role.recycleCreep";
+import roomCache from "@/utils/utils.RoomCache";
+import { ROLES } from "@/constants";
+import Hauler from "@/role/role.Hauler";
 
 /**
  * Βασικό συμβόλαιο που πρέπει να υλοποιεί κάθε κλάση ρόλου creep.

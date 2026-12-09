@@ -1,5 +1,5 @@
-import BaseRole from './role.base';
-import { FSM } from './utils.fsm';
+import BaseRole from '@/role/role.base';
+import { FSM } from '@/utils/utils.fsm';
 const builderStates = new FSM({
     COLLECTING: function (this: Builder) {
         if (this.creep.store.getFreeCapacity() === 0) {

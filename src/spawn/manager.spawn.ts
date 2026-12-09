@@ -19,12 +19,12 @@
  * 2.7.0: Υλοποίηση parts-based spawning. Αντικατάσταση TODO με countPartsInRoom logic.
  * 2.6.0: Απόσπαση της διαχείρισης ουράς στην κλάση SpawnQueue.
  */
-import debugConsole from "./utils.debugConsole";
-import { SpawnQueue } from './spawn.SpawnQueue';
-import { PopulationManager } from "./spawn.populationManager";
+import debugConsole from "@/utils/utils.debugConsole";
+import { SpawnQueue } from '@/spawn/spawn.SpawnQueue';
+import { PopulationManager } from "@/spawn/spawn.populationManager";
 
-import { ROLES, SPAWN_CONSTANTS, POPULATION_GLOBAL_CONFIG } from "./constants";
-import roomCache from './utils.RoomCache';
+import { ROLES, SPAWN_CONSTANTS, POPULATION_GLOBAL_CONFIG } from "@/constants";
+import roomCache from '@/utils/utils.RoomCache';
 
 
 class SpawnManager {
@@ -301,7 +301,7 @@ class SpawnManager {
         }
 
 
-    }
+    } // end of handlePartsBasedNeed
     /**
     * Προσθήκη αιτήματος στην ουρά με κλειδωμένο προ-υπολογισμένο body.
     */
@@ -322,7 +322,7 @@ class SpawnManager {
         };
         //debugConsole.debugObject("spawnManager", "roleToQueue", request);
         this.queue.add(request);
-    }
+    } // end of addRoleToQueue
 
     /**
      * Μετράει το σύνολο των ενεργών body parts ενός συγκεκριμένου τύπου σε ένα δωμάτιο.
@@ -342,7 +342,7 @@ class SpawnManager {
         }
 
         return totalParts;
-    }
+    } // end of countPartsInRoom
     /**
      * Επεξεργάζεται την ουρά και αναθέτει παραγωγή στα διαθέσιμα Spawns.
      */
@@ -393,7 +393,7 @@ class SpawnManager {
             }
         }
 
-    }
+    } // end of processQueue
 
     /**
    * Βρίσκει το καταλληλότερο Spawn για ένα αίτημα.

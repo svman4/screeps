@@ -1,12 +1,10 @@
 
 
 
-import { EXPANSION, ROLES, POPULATION_GLOBAL_CONFIG } from "./constants";
-import { RoomCacheData, World } from "./utils.RoomCache";
-import { MEMORY_KEYS as CONSTRUCTION_MEMORY_KEYS } from "./manager.construction";
-import { ITask } from "./manager.logistics";
-import { FSMMemory } from './utils.fsm';
-import StaticHarvester from "./role.staticHarvester";
+import { EXPANSION, ROLES, POPULATION_GLOBAL_CONFIG } from "@/constants";
+import { RoomCacheData, World } from "@/utils/utils.RoomCache";
+import { MEMORY_KEYS as CONSTRUCTION_MEMORY_KEYS } from "@/construction/manager.construction";
+import { ITask } from "@/logistic/manager.logistics";
 declare global {
     interface Memory {
         expansionCheckTime?: number;

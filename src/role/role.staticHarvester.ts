@@ -8,12 +8,12 @@
  * 2.5.0: Πλήρες Refactoring σε αυτόνομες μεθόδους. Βελτίωση λογικής αυτοκτονίας.
  * 2.4.1: Διόρθωση logs και debugging για το NEED_REPLACEMENT_FLAG.
  */
-import { Harvester } from './role.harvester';
-import movementManager from './manager.movement';
-import { SPAWN_CONSTANTS } from "./constants";
+import { Harvester } from '@/role/role.harvester';
+import movementManager from '@/manager.movement';
+import { SPAWN_CONSTANTS } from "@/constants";
 
-import roomCache from './utils.RoomCache';
-import { FSM } from './utils.fsm';
+import roomCache from '@/utils/utils.RoomCache';
+import { FSM } from '@/utils/utils.fsm';
 
 const staticHarvesterStates = new FSM(
     {

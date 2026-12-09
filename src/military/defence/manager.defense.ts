@@ -1,6 +1,6 @@
-import roomCache from './utils.RoomCache';
-import { DEFENCE } from './constants';
-import debugConsole from "./utils.debugConsole";
+import roomCache from '@/utils/utils.RoomCache';
+import { DEFENCE } from '@/constants';
+import debugConsole from "@/utils/utils.debugConsole";
 
 
 class DefenceManager {

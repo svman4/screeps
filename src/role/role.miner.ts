@@ -1,6 +1,6 @@
-import { MovementManager } from './manager.movement';
-import BaseRole from './role.base';
-import { FSM } from './utils.fsm';
+import { MovementManager } from '@/manager.movement';
+import BaseRole from '@/role/role.base';
+import { FSM } from '@/utils/utils.fsm';
 const movementManager = new MovementManager();
 const minerStates = new FSM({
     COLLECTING: function (this: Miner) {

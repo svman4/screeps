@@ -15,19 +15,19 @@ TODO όταν ο hauler δεν έχει δουλειά να πηγαίνει κ�
 //TODO ο scorer του consturction να χτίζει πρώτα το controller container και μετά αυτά των πηγών.
 // Sto ρψλ=3 να χτίζνται οι δρόμοι center-->sources και center-->controller
  */
-import spawnManager from './manager.spawn';
-import defenceManager from './manager.defense';
-import constructionManager from './manager.construction';
-import expansionManager from './manager.expansion';
+import spawnManager from './spawn/manager.spawn';
+import defenceManager from '@/military/defence/manager.defense';
+import constructionManager from '@/construction/manager.construction';
+import expansionManager from '@/manager.expansion';
 
-import logisticsManager from './manager.logistics';
-import militaryController from './manager.military';
-import roleManager from './manager.role';
+import logisticsManager from '@/logistic/manager.logistics';
+import militaryController from '@/military/manager.military';
+import roleManager from './role/manager.role';
 import market from './manager.market';
 import pixels from './manager.pixels';
 import linkManager from './manager.link';
-import roomCache from './utils.RoomCache';
-import RollingAverage from './utils.RollingAverage';
+import roomCache from './utils/utils.RoomCache';
+import RollingAverage from './utils/utils.RollingAverage';
 import DynamicEnergyFlow from './dynamicEnergyFlow';
 const cpuRollingAverage = new RollingAverage(20);
 module.exports.loop = function () {
@@ -68,12 +68,12 @@ module.exports.loop = function () {
 
         runAndCatch((name) => militaryController.run(name), "Error on militaryController (" + roomName + ")", roomName);
 
-        //runAndCatch((name: string) => logisticsManager.run(name), "Error on logisticsManager (" + roomName + ")", roomName);
+        runAndCatch((name: string) => logisticsManager.run(name), "Error on logisticsManager (" + roomName + ")", roomName);
 
-        //runAndCatch((name: string) => linkManager.run(name), "error on linkmanager (" + roomName + ")", roomName);
+        runAndCatch((name: string) => linkManager.run(name), "error on linkmanager (" + roomName + ")", roomName);
 
         runAndCatch((name: string) => constructionManager.run(name), "error on constructionManager (" + roomName + ")", roomName);
-        //runAndCatch((name: string) => market.run(name), "error on market (" + roomName + ")", roomName);
+        runAndCatch((name: string) => market.run(name), "error on market (" + roomName + ")", roomName);
 
         //Οπτική πληροφόρηση
         if (!Memory.debug) {
@@ -91,7 +91,7 @@ module.exports.loop = function () {
     runAndCatch(() => roleManager.run(), "Error on roleManager");
 
     runAndCatch(() => spawnManager.run(), "error on spawnManager");
-    //runAndCatch(() => expansionManager.run(), "error on expansionManager");
+    runAndCatch(() => expansionManager.run(), "error on expansionManager");
 
     runAndCatch(pixels.run, "Error on pixels");
     var endCpu = Game.cpu.getUsed();

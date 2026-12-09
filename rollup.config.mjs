@@ -15,7 +15,7 @@ export default {
   output: {
     file: 'dist/main.js',
     format: 'cjs', // CommonJS format που απαιτεί η μηχανή του Screeps
-    sourcemap: !isProd // Sourcemaps μόνο στο debug για εύκολο εντοπισμό σφαλμάτων
+    sourcemap: false//!isProd // Sourcemaps μόνο στο debug για εύκολο εντοπισμό σφαλμάτων
   },
   // Αγνοούμε το lodash γιατί το παρέχει έτοιμο το περιβάλλον του Screeps
   external: ['lodash'],

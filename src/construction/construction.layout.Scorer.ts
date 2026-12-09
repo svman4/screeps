@@ -18,10 +18,10 @@
 */
 
 
-import { CONSTRUCTION_CONSTANT } from './constants';
-import { BlueprintStructure } from './manager.construction';
+import { CONSTRUCTION_CONSTANT } from '@/constants';
+import { BlueprintStructure } from '@/construction/manager.construction';
 
-import { RawBlueprintData } from './construction.layout.BaseLayout';
+import { RawBlueprintData } from '@/construction/construction.layout.BaseLayout';
 interface IScorerContext {
     center: Coordination,
     sources: Coordination[],

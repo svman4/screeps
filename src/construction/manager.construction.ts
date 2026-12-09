@@ -13,15 +13,15 @@
     - Πλήρης ενσωμάτωση των MEMORY_KEYS από το αρχείο constants.
     - Κατάργηση hardcoded strings στη διαχείριση μνήμης.
 */
-import defenceManager from './manager.defense';
-import { ConstructionVisualizer } from './construction.visualizer';
-import BaseLayout from './construction.layout.BaseLayout';
-import debugConsole from './utils.debugConsole';
-import roomCache from './utils.RoomCache';
-import { CONSTRUCTION_CONSTANT } from "./constants";
-import { FSM } from './utils.fsm';
+import defenceManager from '@/military/defence/manager.defense';
+import { ConstructionVisualizer } from '@/construction/construction.visualizer';
+import BaseLayout from '@/construction/construction.layout.BaseLayout';
+import debugConsole from '@/utils/utils.debugConsole';
+import roomCache from '@/utils/utils.RoomCache';
+import { CONSTRUCTION_CONSTANT } from "@/constants";
+import { FSM } from '@/utils/utils.fsm';
 
-import FileLayout from './construction.layout.FileLayout';
+import FileLayout from '@/construction/construction.layout.FileLayout';
 
 /**
  * Περιγράφει τα ήδη χτισμένα κτίρια.

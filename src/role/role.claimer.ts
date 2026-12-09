@@ -1,5 +1,5 @@
-import BaseRole from './role.base';
-import movementManager from "./manager.movement";
+import BaseRole from '@/role/role.base';
+import movementManager from "@/manager.movement";
 
 class Claimer extends BaseRole {
     run() {

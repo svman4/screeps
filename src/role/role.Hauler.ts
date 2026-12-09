@@ -1,12 +1,12 @@
 
-import { FSM } from "./utils.fsm";
-import { SPAWN_CONSTANTS } from './constants';
-import { ITask, ITaskTarget } from "./manager.logistics";
-import logisticManager from "./manager.logistics";
+import { FSM } from "@/utils/utils.fsm";
+import { SPAWN_CONSTANTS } from '@/constants';
+import { ITask, ITaskTarget } from "@/logistic/manager.logistics";
+import logisticManager from "@/logistic/manager.logistics";
 
-import debugConsole from "./utils.debugConsole";
-import MovementManager from "./manager.movement";
-import { hasStore } from "./types";
+import debugConsole from "@/utils/utils.debugConsole";
+import MovementManager from "@/manager.movement";
+import { hasStore } from "@/types";
 
 
 

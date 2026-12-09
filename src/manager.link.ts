@@ -9,9 +9,9 @@
 
 
 
-import { LINK_CONSTANTS } from './constants';
-import utilsDebugConsole from './utils.debugConsole';
-import roomCache from "./utils.RoomCache";
+import { LINK_CONSTANTS } from '@/constants';
+import utilsDebugConsole from '@/utils/utils.debugConsole';
+import roomCache from "@/utils/utils.RoomCache";
 // Τύπος για την κατηγοριοποίηση των links
 interface LinkCategories {
 
@@ -24,7 +24,7 @@ interface RoomLinkData {
     controllerLink?: StructureLink | null;
 }
 export class LinkManager {
-    private info: { [roomName: string]: RoomLinkData };
+    private info: { [roomName: string]: RoomLinkData } = {};
 
 
 

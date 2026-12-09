@@ -1,8 +1,8 @@
 /*
 version 1.0.1
 */
-import BaseRole from './role.base';
-import { FSM } from './utils.fsm';
+import BaseRole from '@/role/role.base';
+import { FSM } from '@/utils/utils.fsm';
 const upgraderStates = new FSM({
     COLLECTING: function (this: Upgrader) {
         if (this.creep.store.getFreeCapacity() === 0) {

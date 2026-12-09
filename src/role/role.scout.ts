@@ -3,8 +3,8 @@
  * @description Περιέχει τη λογική συμπεριφοράς για τα creeps με ρόλο Scout, 
  * τα οποία είναι υπεύθυνα για την αναγνώριση δωματίων και τη συλλογή πληροφοριών (Intel).
  */
-import BaseRole from './role.base';
-import expansionManager from "./manager.expansion";
+import BaseRole from '@/role/role.base';
+import expansionManager from "@/manager.expansion";
 
 /**
  * Κλάση που υλοποιεί τον ρόλο του Scout στο Screeps.

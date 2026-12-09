@@ -79,7 +79,7 @@ class DefenceManager {
 
 
         while (!damStructure || isDamaged === false) {
-            this.damagedStructures[roomName].shift;
+            this.damagedStructures[roomName].shift();
             if (this.damagedStructures[roomName].length === 0) {
                 return null;
             }

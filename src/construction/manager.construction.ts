@@ -152,7 +152,7 @@ class ConstructionManager {
     public roomName!: string;
     public visualizer = new ConstructionVisualizer();
     public layout: BaseLayout;
-    public info: { [roomName: string]: RoomInfoData };
+    public info: Record<string, RoomInfoData>;
 
     constructor() {
         this.info = {};

@@ -85,7 +85,7 @@ export interface ITask {
 
 export class logisticManager {
 
-    public info: Record<string, LogisticDataForRoom>;
+    public info: Record<string, LogisticDataForRoom> = {};
     /**
      * Δημιουργεί και επιστρέφει ένα νέο logistics task για έναν hauler σε συγκεκριμένο δωμάτιο.
      *
@@ -94,15 +94,24 @@ export class logisticManager {
      * @param haulerCurrentCapacity - Η ήδη κατειλημμένη χωρητικότητα πόρων πάνω στον hauler.
      * @returns Ένα αντικείμενο `ITask` με πηγή, στόχους παράδοσης και δεσμευμένη ποσότητα.
      */
-    public getNewTask(roomName: string, haulerCapacity: number, haulerCurrentCapacity: number): ITask {
+    public getNewTask(
+        roomName: string,
+        haulerCapacity: number,
+        haulerCurrentCapacity: number,
+        resourceType: ResourceConstant = RESOURCE_ENERGY
+    ): ITask {
 
         const remainingCapacity = Math.max(0, haulerCapacity - haulerCurrentCapacity);
         const hasCargo = haulerCurrentCapacity > 0;
         const taskAmount = hasCargo ? haulerCurrentCapacity : Math.min(remainingCapacity, 50);
+        const pickUpSources = this.info[roomName].pickupAvailabilities;
+        const needs = this.info[roomName].deliveryNeeds;
+        let i = 0;
+        let source: any = null;
 
-        throw new Error('Method not implemented.');
-        const placeholderSourceId = "placeholder_source_id" as Id<_HasId>;
-        const placeholderTargetId = "placeholder_target_id" as Id<_HasId>;
+
+        const placeholderSourceId = pickUpSources[0].structureId;
+        const placeholderTargetId = needs[0].structureId as Id<_HasId>;
 
         return {
             id: `task-${roomName}-${Game.time}`,

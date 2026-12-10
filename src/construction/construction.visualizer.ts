@@ -33,8 +33,8 @@ export class ConstructionVisualizer {
         const roadOverlays: { s: BlueprintStructure, opacity: number }[] = [];
 
         for (const s of blueprint) {
-            const isAvailable = s.rcl <= currentRCL;
-            const opacity = isAvailable ? 1 : 1;
+            const isAvailable: boolean = s.rcl <= currentRCL;
+            const opacity: number = isAvailable ? 1 : 1;
 
             if (s.type === 'road') {
                 // 1. Σχεδιάζουμε τον βασικό δρόμο (μπαίνει στο cache του RoomVisual)
@@ -63,7 +63,7 @@ export class ConstructionVisualizer {
     /**
      * Νέα μέθοδος αποκλειστικά για το visual overlay του δρόμου
      */
-    drawRoadOverlay(s, opacity) {
+    drawRoadOverlay(s: BlueprintStructure, opacity: number) {
         if (s.category === 'critical') {
             this.visual.circle(s.x, s.y, {
                 fill: '#ff0000',
@@ -84,7 +84,7 @@ export class ConstructionVisualizer {
                 opacity: opacity * 0.6
             });
         }
-    }
+    } // end of drawRoadOverlay
     /**
  * Σχεδίαση δρόμου με το κανονικό εικονίδιο της roomVisual
  * και χρωματική επισήμανση ανά κατηγορία.

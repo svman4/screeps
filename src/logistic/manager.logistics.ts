@@ -95,12 +95,12 @@ export class logisticManager {
      * @returns Ένα αντικείμενο `ITask` με πηγή, στόχους παράδοσης και δεσμευμένη ποσότητα.
      */
     public getNewTask(roomName: string, haulerCapacity: number, haulerCurrentCapacity: number): ITask {
-        throw new Error('Method not implemented.');
+
         const remainingCapacity = Math.max(0, haulerCapacity - haulerCurrentCapacity);
         const hasCargo = haulerCurrentCapacity > 0;
         const taskAmount = hasCargo ? haulerCurrentCapacity : Math.min(remainingCapacity, 50);
 
-
+        throw new Error('Method not implemented.');
         const placeholderSourceId = "placeholder_source_id" as Id<_HasId>;
         const placeholderTargetId = "placeholder_target_id" as Id<_HasId>;
 

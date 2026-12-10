@@ -4,9 +4,9 @@
  * μέσω Observers και Scouts.
  */
 
-import spawnManager from "./spawn/manager.spawn";
-import { ROLES } from "./constants";
-import { EXPANSION } from './constants';
+import spawnManager from "@/spawn/manager.spawn";
+import { ROLES, EXPANSION } from "@/constants";
+
 
 
 class ExpansionManager {

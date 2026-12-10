@@ -24,8 +24,8 @@ interface RoomLinkData {
     controllerLink?: StructureLink | null;
 }
 export class LinkManager {
-    private info: { [roomName: string]: RoomLinkData } = {};
 
+    private info: Record<string, RoomLinkData>;
 
 
     private initRoomData(roomName: string) {

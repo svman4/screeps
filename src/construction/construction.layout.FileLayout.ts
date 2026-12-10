@@ -18,7 +18,7 @@
  * - Προσθήκη error handling για δωμάτια χωρίς αρχείο blueprint.
  */
 
-import BaseLayout, { RawBlueprintData } from "./construction.layout.BaseLayout";
+import BaseLayout, { RawBlueprintData } from "@/construction/construction.layout.BaseLayout";
 
 /**
  * Υποκλάση της {@link BaseLayout} για τη διαχείριση προκαθορισμένων (static) blueprints 

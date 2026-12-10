@@ -4,7 +4,7 @@
  * Version 1.0.0
  */
 
-import { BlueprintStructure } from "./manager.construction";
+import { BlueprintStructure } from "@/construction/manager.construction";
 
 
 
@@ -30,7 +30,7 @@ export class ConstructionVisualizer {
         if (!blueprint || !Array.isArray(blueprint)) return;
 
         // Πίνακας για να αποθηκεύουμε προσωρινά τα overlays των δρόμων
-        const roadOverlays = [];
+        const roadOverlays: { s: BlueprintStructure, opacity: number }[] = [];
 
         for (const s of blueprint) {
             const isAvailable = s.rcl <= currentRCL;
@@ -41,7 +41,7 @@ export class ConstructionVisualizer {
                 this.visual.structure(s.x, s.y, 'road', { opacity: opacity });
 
                 // 2. Κρατάμε τα δεδομένα για το overlay ώστε να μπουν "από πάνω" στο τέλος
-                roadOverlays.push({ s, opacity });
+                roadOverlays.push({ s: s, opacity: opacity });
             } else {
                 this.drawStructure(s, isAvailable, opacity);
             }

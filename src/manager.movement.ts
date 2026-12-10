@@ -5,6 +5,9 @@ type MoveTarget = RoomPosition | { pos: RoomPosition };
 
 
 export class MovementManager {
+    /**
+     * roomName,CostMatrix
+     */
     private readonly matrixCache: Record<string, CostMatrix> = {};
     private readonly lastMatrixUpdate: Record<string, number> = {};
 

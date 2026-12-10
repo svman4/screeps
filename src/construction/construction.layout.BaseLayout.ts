@@ -13,8 +13,8 @@
  * - Αρχική δομή BaseLayout.
  */
 
-import LayoutScorer from "./construction.layout.Scorer";
-import { BlueprintStructure } from "./manager.construction";
+import LayoutScorer from "@/construction/construction.layout.Scorer";
+import { BlueprintStructure } from "@/construction/manager.construction";
 /**
  * Αντιπροσωπεύει την ακατέργαστη δομή (Raw JSON) ενός αρχείου blueprint δωματίου,
  * όπως επιστρέφεται από τη μέθοδο {@link BaseLayout.loadRawData}.

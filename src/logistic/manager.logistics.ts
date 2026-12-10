@@ -85,7 +85,7 @@ export interface ITask {
 
 export class logisticManager {
 
-    public info: { [roomName: string]: LogisticDataForRoom; } = {};
+    public info: Record<string, LogisticDataForRoom>;
     /**
      * Δημιουργεί και επιστρέφει ένα νέο logistics task για έναν hauler σε συγκεκριμένο δωμάτιο.
      *
@@ -95,6 +95,7 @@ export class logisticManager {
      * @returns Ένα αντικείμενο `ITask` με πηγή, στόχους παράδοσης και δεσμευμένη ποσότητα.
      */
     public getNewTask(roomName: string, haulerCapacity: number, haulerCurrentCapacity: number): ITask {
+        throw new Error('Method not implemented.');
         const remainingCapacity = Math.max(0, haulerCapacity - haulerCurrentCapacity);
         const hasCargo = haulerCurrentCapacity > 0;
         const taskAmount = hasCargo ? haulerCurrentCapacity : Math.min(remainingCapacity, 50);

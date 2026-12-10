@@ -122,13 +122,13 @@ class SpawnManager {
     checkRoomNeeds(roomName: string): void {
         // Ενημέρωση των ορίων (limits) βάσει της τρέχουσας κατάστασης του δωματίου
         if (Game.time % SPAWN_CONSTANTS.SPAWN_MANAGER_CONFIG.POPULATION_LIMIT_REFRESH_RATE === 0 || !Memory.rooms[roomName][POPULATION_GLOBAL_CONFIG.MEMORY_KEY]) {
-            // Κάθε 50tick ή αν δεν υπάρχει πληθυσμός.
 
             this.populationManager.updateRoomLimits(roomName);
             this.optimizeCreepSizes(roomName);
 
         }
-        //TODO να υπολογίζει και το creep που γίνεται spawn τώρα, και όχι μόνο αυτά στην ουρά.
+
+
 
         const limits = Memory.rooms[roomName][POPULATION_GLOBAL_CONFIG.MEMORY_KEY];
         if (!limits) return;
@@ -138,11 +138,11 @@ class SpawnManager {
 
         if (limits[POPULATION_GLOBAL_CONFIG.MEMORY_KEY_CREEP]) {
             for (const role in limits[POPULATION_GLOBAL_CONFIG.MEMORY_KEY_CREEP]) {
-                const currentCount = cache.myCreeps
+                const activeCount = cache.myCreeps
                     .filter(c => c.memory.role === role).length;
                 const targetCount = limits[POPULATION_GLOBAL_CONFIG.MEMORY_KEY_CREEP][role];
-
-
+                const spawningCount = this.countSpawnCreepInRoom(roomName, role);
+                const currentCount = activeCount + spawningCount;
                 if (currentCount < targetCount) {
                     this.handleCountBasedNeed(roomName, role, currentCount, targetCount);
                 }
@@ -192,6 +192,30 @@ class SpawnManager {
         });
 
     } // end of checkRoomNeeds
+    private countSpawnCreepInRoom(roomName: string, role: string): number {
+        const room = Game.rooms[roomName];
+        if (!room) return 0;
+
+        const spawns = roomCache.in(roomName).groupedStructures[STRUCTURE_SPAWN] as StructureSpawn[];
+        let totalSpawningCreep = 0;
+
+        for (const spawn of spawns) {
+            if (!spawn.spawning) continue;
+
+            const spawningName = spawn.spawning.name;
+            const creepMemory = Memory.creeps[spawningName];
+            const spawningRole = creepMemory ? creepMemory.role : null;
+
+            if (spawningRole !== role) continue;
+
+            const creep = Game.creeps[spawningName];
+            if (creep) {
+                totalSpawningCreep += 1;
+            }
+        }
+
+        return totalSpawningCreep;
+    }
     /**
  * Μετράει τα body parts των creeps που βρίσκονται σε διαδικασία spawn στο δωμάτιο για το δοθέν role.
  * @param {string} roomName

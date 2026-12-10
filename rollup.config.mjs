@@ -36,14 +36,14 @@ export default {
         dead_code: true,
         drop_debugger: true,
         unused: true,
-        passes: 2 // Διπλό πέρασμα για μέγιστη αφαίρεση περιττού κώδικα
+        passes: 4 // Διπλό πέρασμα για μέγιστη αφαίρεση περιττού κώδικα
       },
       mangle: {
         // Προστατεύουμε το 'loop' ώστε να μην το μετονομάσει και χαθεί το entry point του Screeps
         reserved: ['loop']
       },
       format: {
-        comments: true // Αφαιρεί όλα τα σχόλια
+        comments: false // Αφαιρεί όλα τα σχόλια
       }
     }),
     // Στο DEBUG: Αντιγράφουμε το dist/main.js (και το .map αν υπάρχει) στον server

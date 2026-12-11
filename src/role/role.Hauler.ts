@@ -171,14 +171,15 @@ const haulerStates = new FSM({
    }, // end of COLLECTING
    MOVING_TO_TARGET: function (this: Hauler) {
       let task = this.creep.memory.task;
-      const carriedAmount = this.creep.store.getUsedCapacity(task.resourceType) ?? 0;
-      if (carriedAmount <= 0) {
-         delete this.creep.memory.task;
+      if (!task) {
+         // Δεν υπάρχει task στη μνήμη οπότε μεταφερόμαστε στο idle.
          haulerStates.transition(this, "IDLE", this.creep.memory);
          return;
       }
-      if (!task) {
-         // Δεν υπάρχει task στη μνήμη οπότε μεταφερόμαστε στο idle.
+
+      const carriedAmount = this.creep.store.getUsedCapacity(task.resourceType) ?? 0;
+      if (carriedAmount <= 0) {
+         delete this.creep.memory.task;
          haulerStates.transition(this, "IDLE", this.creep.memory);
          return;
       }

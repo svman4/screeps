@@ -1,5 +1,6 @@
 // manager.logistics.js
 import { LOGISTIC } from '@/constants';
+import { Hauler } from '@/role/role.Hauler';
 import { hasStore } from '@/types';
 import roomCache from '@/utils/utils.RoomCache';
 
@@ -86,6 +87,10 @@ export interface ITask {
 export class logisticManager {
 
     public info: Record<string, LogisticDataForRoom> = {};
+    public getNewTaskForHauler(roomName: string, hauler: Hauler) {
+        throw new Error("No implement yet");
+    } // end of getNewTaskForHauler(roomName,hauler)
+
     /**
      * Δημιουργεί και επιστρέφει ένα νέο logistics task για έναν hauler σε συγκεκριμένο δωμάτιο.
      *
@@ -98,12 +103,27 @@ export class logisticManager {
         roomName: string,
         haulerCapacity: number,
         haulerCurrentCapacity: number,
-        resourceType: ResourceConstant = RESOURCE_ENERGY
-    ): ITask {
+    ): ITask | null {
+        if (!roomName) {
+            return;
+        }
         this.init(roomName);
-        const roomData = this.info[roomName];
         const hasCargo = haulerCurrentCapacity > 0;
+
+
         const remainingCapacity = Math.max(0, haulerCapacity - haulerCurrentCapacity);
+        const roomData = this.info[roomName];
+        const validNeeds = Object.values(roomData.deliveryNeeds)
+            .map(
+                need => ({
+                    need,
+                    unassgned: this.getUnassignedDeliveryNeed(roomName, need.structureId, RESOURCE_ENERGY),
+                    priority: this.getTargetPriority(need.structureId),
+                }
+                )
+            );
+
+
 
         /* Εύρεση source */
         let placeholderSourceId: Id<_HasId> = null;
@@ -396,6 +416,13 @@ export class logisticManager {
     private cleanUpReservations(roomName: string) {
         throw new Error('Method not implemented.');
     }
+    private getTargetPriority(structureId: Id<_HasId>): number {
+        const structure = Game.getObjectById(structureId) as AnyStructure;
+        if (!structure) {
+            return 0;
+        }
+        return LOGISTIC.TARGETS_PRIORITIES[structure.structureType];
+    } // end of getTargetPriority(id)
     private updateEnergyTasks(roomName: string): void {
         const Room = Game.rooms[roomName];
         const roomRCL: number = Room.controller.level;

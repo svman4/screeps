@@ -100,9 +100,30 @@ export class logisticManager {
         haulerCurrentCapacity: number,
         resourceType: ResourceConstant = RESOURCE_ENERGY
     ): ITask {
-
-        const remainingCapacity = Math.max(0, haulerCapacity - haulerCurrentCapacity);
+        this.init(roomName);
+        const roomData = this.info[roomName];
         const hasCargo = haulerCurrentCapacity > 0;
+        const remainingCapacity = Math.max(0, haulerCapacity - haulerCurrentCapacity);
+
+        /* Εύρεση source */
+        let placeholderSourceId: Id<_HasId> = null;
+        if (remainingCapacity === 0) {
+            // To creep δεν έχει χώρο. Δίνουμε task χωρίς source, για να πάει σε targets.
+            placeholderSourceId = null;
+        } else {
+            //TODO εύρεση καλύτερου PickUp source, βάσει προτεραιότητας.
+            placeholderSourceId = null;
+        }
+
+
+        // --------------εύρεση target.
+        let placeholderTargetId: Id<_HasId> = null;
+
+
+
+
+
+
         const taskAmount = hasCargo ? haulerCurrentCapacity : Math.min(remainingCapacity, 50);
         const pickUpSources = this.info[roomName].pickupAvailabilities;
         const needs = this.info[roomName].deliveryNeeds;
@@ -110,8 +131,7 @@ export class logisticManager {
         let source: any = null;
 
 
-        const placeholderSourceId = pickUpSources[0].structureId;
-        const placeholderTargetId = needs[0].structureId as Id<_HasId>;
+
 
         return {
             id: `task-${roomName}-${Game.time}`,

@@ -17,6 +17,7 @@ export interface IDeliveryTargetNeed {
     requiredAmount: number;
     /** Συνολική ποσότητα πόρου που έχει ήδη δεσμευτεί προς παράδοση σε αυτόν τον στόχο. */
     expectedIncoming: number;
+    priority: number;
 }
 
 /**
@@ -32,6 +33,7 @@ export interface IPickupSourceAvailability {
     availableAmount: number;
     /** Συνολική ποσότητα πόρου που έχει ήδη δεσμευτεί να παραληφθεί από haulers. */
     expectedOutgoing: number;
+    priority: number;
 }
 
 /** Λεξικό ανάγκης στόχων με κλειδί μορφής `${structureId}:${resourceType}`. */
@@ -121,7 +123,9 @@ export class logisticManager {
                     priority: this.getTargetPriority(need.structureId),
                 }
                 )
-            );
+            )
+            .filter(item => item.unassgned > 0)
+            .sort((a, b) => b.priority - a.priority);
 
 
 
@@ -191,12 +195,14 @@ export class logisticManager {
  * @param structureId - Το αναγνωριστικό της δομής προορισμού.
  * @param resourceType - Ο τύπος του πόρου.
  * @param requiredAmount - Η ποσότητα που λείπει από τη δομή.
+ * @param priority - Η προτεραιότητα που δίνεται στη συγκεκριμμένη δομή.
  */
     public setDeliveryNeed(
         roomName: string,
         structureId: Id<_HasId>,
         resourceType: ResourceConstant,
-        requiredAmount: number
+        requiredAmount: number,
+        priority: number,
     ): void {
         const roomData = this.info[roomName];
         if (!roomData) return;
@@ -210,6 +216,7 @@ export class logisticManager {
                 resourceType,
                 requiredAmount: sanitizedAmount,
                 expectedIncoming: 0,
+                priority: priority
             };
         } else {
             roomData.deliveryNeeds[key].requiredAmount = sanitizedAmount;
@@ -295,7 +302,8 @@ export class logisticManager {
         roomName: string,
         structureId: Id<_HasId>,
         resourceType: ResourceConstant,
-        availableAmount: number
+        availableAmount: number,
+        priority: number
     ): void {
         const roomData = this.info[roomName];
         if (!roomData) return;
@@ -309,6 +317,7 @@ export class logisticManager {
                 resourceType,
                 availableAmount: sanitizedAmount,
                 expectedOutgoing: 0,
+                priority: priority,
             };
         } else {
             roomData.pickupAvailabilities[key].availableAmount = sanitizedAmount;
@@ -426,46 +435,77 @@ export class logisticManager {
     private updateEnergyTasks(roomName: string): void {
         const Room = Game.rooms[roomName];
         const roomRCL: number = Room.controller.level;
-        const sourceContainers = roomCache.in(roomName).sourceContainers;
-        const containers = sourceContainers.filter((s): s is StructureContainer => s.structureType === STRUCTURE_CONTAINER);
-        for (const container of containers) {
-            const energy = container.store.getUsedCapacity(RESOURCE_ENERGY);
 
-            if (energy >= LOGISTIC.MIN_PICKUP.CONTAINER) {
-                this.setPickupAvailability(roomName, container.id, RESOURCE_ENERGY, energy);
-            } else {
-                this.setPickupAvailability(roomName, container.id, RESOURCE_ENERGY, 0);
+        // check for soureContainers
+        {
+            const sourceContainers = roomCache.in(roomName).sourceContainers;
+
+            for (const container of sourceContainers) {
+                const energy = container.store.getUsedCapacity(RESOURCE_ENERGY);
+
+                if (energy >= LOGISTIC.MIN_PICKUP.CONTAINER) {
+                    this.setPickupAvailability(roomName, container.id, RESOURCE_ENERGY, energy, LOGISTIC.SOURCE_PRIORITIES.SOURCE_CONTAINER);
+                } else {
+                    this.setPickupAvailability(roomName, container.id, RESOURCE_ENERGY, 0, LOGISTIC.SOURCE_PRIORITIES.SOURCE_CONTAINER);
+                }
+            }
+        }
+        // check ForStorageLink
+        {
+            const storageLink = roomCache.in(roomName).storageLink;
+            if (storageLink) {
+                const linkEnergy = storageLink.store.getUsedCapacity(RESOURCE_ENERGY);
+                if (linkEnergy >= LOGISTIC.MIN_PICKUP.STORAGE_LINK) {
+                    this.setPickupAvailability(roomName, storageLink.id, RESOURCE_ENERGY, linkEnergy, LOGISTIC.SOURCE_PRIORITIES.STORAGE_LINK);
+                } else {
+                    this.setPickupAvailability(roomName, storageLink.id, RESOURCE_ENERGY, 0, LOGISTIC.SOURCE_PRIORITIES.STORAGE_LINK);
+                }
             }
         }
 
-        const storageLink = roomCache.in(roomName).storageLink;
-        if (storageLink) {
-            const linkEnergy = storageLink.store.getUsedCapacity(RESOURCE_ENERGY);
-            if (linkEnergy >= LOGISTIC.MIN_PICKUP.STORAGE_LINK) {
-                this.setPickupAvailability(roomName, storageLink.id, RESOURCE_ENERGY, linkEnergy);
-            } else {
-                this.setPickupAvailability(roomName, storageLink.id, RESOURCE_ENERGY, 0);
+        // check ruins
+        {
+            const ruins = roomCache.in(roomName).ruins;
+            for (const ruin of ruins) {
+                const energy = ruin.store.getUsedCapacity(RESOURCE_ENERGY);
+                if (energy >= LOGISTIC.MIN_PICKUP.RUINS) {
+                    this.setPickupAvailability(roomName, ruin.id, RESOURCE_ENERGY, energy, LOGISTIC.SOURCE_PRIORITIES.RUIN);
+                } else {
+                    this.setPickupAvailability(roomName, ruin.id, RESOURCE_ENERGY, energy, LOGISTIC.SOURCE_PRIORITIES.RUIN);
+                }
             }
         }
 
+        //check droppedEnergy 
+        {
+            const droppedEnergies = roomCache.in(roomName).droppedEnergy;
+            for (const droppedEnergy of droppedEnergies) {
+                const energy = droppedEnergy.amount;
+                if (energy >= LOGISTIC.MIN_PICKUP.RUINS) {
+                    this.setPickupAvailability(roomName, droppedEnergy.id, RESOURCE_ENERGY, energy, LOGISTIC.SOURCE_PRIORITIES.DROP_ENERGY);
+                } else {
+                    this.setPickupAvailability(roomName, droppedEnergy.id, RESOURCE_ENERGY, energy, LOGISTIC.SOURCE_PRIORITIES.DROP_ENERGY);
+                }
+            }
+
+        }
+        // Check for targets(structures who needs energy) -------------------------
         const spawns: AnyStoreStructure[] = roomCache.in(roomName).groupedStructures[STRUCTURE_SPAWN] as AnyStoreStructure[];
-
-
         for (const target of spawns) {
             const missing = target.store.getUsedCapacity(RESOURCE_ENERGY);
             if (missing < LOGISTIC.TARGET_FULL_PREFERENCES.SPAWN) {
-                this.setDeliveryNeed(roomName, target.id, RESOURCE_ENERGY, SPAWN_ENERGY_CAPACITY - missing);
+                this.setDeliveryNeed(roomName, target.id, RESOURCE_ENERGY, SPAWN_ENERGY_CAPACITY - missing, LOGISTIC.TARGETS_PRIORITIES.STRUCTURE_SPAWN);
             } else {
-                this.setDeliveryNeed(roomName, target.id, RESOURCE_ENERGY, 0);
+                this.setDeliveryNeed(roomName, target.id, RESOURCE_ENERGY, 0, LOGISTIC.TARGETS_PRIORITIES.STRUCTURE_SPAWN);
             }
         }
         const extensions: AnyStoreStructure[] = roomCache.in(roomName).groupedStructures[STRUCTURE_EXTENSION] as AnyStoreStructure[];
         for (const target of extensions) {
             const missing = target.store.getUsedCapacity(RESOURCE_ENERGY);
             if (missing < LOGISTIC.TARGET_FULL_PREFERENCES.EXTENSION[roomRCL]) {
-                this.setDeliveryNeed(roomName, target.id, RESOURCE_ENERGY, EXTENSION_ENERGY_CAPACITY[roomRCL] - missing);
+                this.setDeliveryNeed(roomName, target.id, RESOURCE_ENERGY, EXTENSION_ENERGY_CAPACITY[roomRCL] - missing, LOGISTIC.TARGETS_PRIORITIES.STRUCTURE_EXTENSION);
             } else {
-                this.setDeliveryNeed(roomName, target.id, RESOURCE_ENERGY, 0);
+                this.setDeliveryNeed(roomName, target.id, RESOURCE_ENERGY, 0, LOGISTIC.TARGETS_PRIORITIES.STRUCTURE_EXTENSION);
             }
         }
 
@@ -473,9 +513,9 @@ export class logisticManager {
         if (controllerContainer) {
             const missing = controllerContainer.store.getUsedCapacity(RESOURCE_ENERGY);
             if (missing < LOGISTIC.TARGET_FULL_PREFERENCES.CONTROLLER_CONTAINER) {
-                this.setDeliveryNeed(roomName, controllerContainer.id, RESOURCE_ENERGY, CONTAINER_CAPACITY - missing);
+                this.setDeliveryNeed(roomName, controllerContainer.id, RESOURCE_ENERGY, CONTAINER_CAPACITY - missing, LOGISTIC.TARGETS_PRIORITIES.CONTROLLER_CONTAINER);
             } else {
-                this.setDeliveryNeed(roomName, controllerContainer.id, RESOURCE_ENERGY, 0);
+                this.setDeliveryNeed(roomName, controllerContainer.id, RESOURCE_ENERGY, 0, LOGISTIC.TARGETS_PRIORITIES.CONTROLLER_CONTAINER);
             }
         }
 

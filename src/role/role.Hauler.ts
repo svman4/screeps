@@ -27,13 +27,14 @@ const haulerStates = new FSM({
       let task = logisticManager.getNewTask(
          this.creep.memory.homeRoom,
          this.creep.store.getCapacity(),
-         this.creep.store.getUsedCapacity()) as ITask;
+         this.creep.store.getUsedCapacity());
       //TODO εφόσον δε βρει task τότε να πηγαίνει εκτός δρόμου ώστε να μην ενοχλεί.
       if (task) {
          // Έχουμε task.
+         task.haulerId = this.creep.id;
          this.creep.memory.task = task;
-         haulerStates.transition(this, "MOVING_TO_SOURCE", this.creep.memory);
-
+         const nextState = task.sourceId ? "MOVING_TO_SOURCE" : "MOVING_TO_TARGET";
+         haulerStates.transition(this, nextState, this.creep.memory);
       }
    },
    MOVING_TO_SOURCE: function (this: Hauler) {
@@ -149,6 +150,11 @@ const haulerStates = new FSM({
 
 
       if (result === OK) {
+         // Αποδέσμευση της πηγής και μηδενισμός sourceId αφού ολοκληρώθηκε το pickup
+         if (task.sourceId) {
+            logisticManager.releaseExpectedOutgoing(this.creep.memory.homeRoom, task.sourceId, task.resourceType, task.amount);
+            task.sourceId = null;
+         }
          const willBeFull = freeCapacity - amountToCollect <= 0;
          const willCompleteTaskAmount = currentCarried + amountToCollect >= task.amount;
          if (willBeFull || willCompleteTaskAmount) {
@@ -213,6 +219,7 @@ const haulerStates = new FSM({
          const storeObj = obj as AnyStoreStructure;
          const targetFreeCapacity = storeObj.store.getFreeCapacity(task.resourceType);
          if (targetFreeCapacity === null || targetFreeCapacity <= 0) {
+            logisticManager.releaseExpectedIncoming(this.creep.memory.homeRoom, storeObj.id, RESOURCE_ENERGY, currentTarget.amount);
             task.targets.shift();
             continue;
          }
@@ -220,6 +227,7 @@ const haulerStates = new FSM({
          foundValidTarget = true;
       } while (task.targets.length > 0 && !foundValidTarget);
       if (!foundValidTarget || !targetStructure) {
+         logisticManager.completeTask(this.creep.memory.homeRoom, task.id)
          delete this.creep.memory.task;
          haulerStates.transition(this, "IDLE", this.creep.memory);
          return;
@@ -233,27 +241,32 @@ const haulerStates = new FSM({
    }, // end of MOVE_TO_TARGET
    DELIVERING: function (this: Hauler) {
       let task = this.creep.memory.task;
-
+      const homeRoom = this.creep.memory.homeRoom;
       if (!task) {
          // Δεν υπάρχει task στη μνήμη οπότε μεταφερόμαστε στο idle.
          haulerStates.transition(this, "IDLE", this.creep.memory);
          return;
       }
-      if (task.targets && task.targets.length === 0) {
+      if (!task.targets || task.targets.length === 0) {
          // Δεν έχει άλλο προορισμό, επιστρέφουμε σε idle για νέο task.
+         logisticManager.completeTask(homeRoom, task.id);
+         delete this.creep.memory.task;
          haulerStates.transition(this, "IDLE", this.creep.memory);
+
          return;
       }
       const currentTaskTarget = task.targets[0];
       const targetStructure = Game.getObjectById(currentTaskTarget.targetId) as AnyStoreStructure;
       if (!targetStructure) {
+         logisticManager.releaseExpectedIncoming(homeRoom, currentTaskTarget.targetId, task.resourceType, currentTaskTarget.amount);
          task.targets.shift();
          haulerStates.transition(this, "MOVING_TO_TARGET", this.creep.memory);
          return;
       }
       const targetFreeCapacity = targetStructure.store.getFreeCapacity(task.resourceType);
       if (targetFreeCapacity <= 0) {
-         // O στόχος γέμισε με άλλο τρόπο, τον ακυρώνουμε
+         // Ο στόχος γέμισε από αλλού, αποδεσμεύουμε το reservation και πάμε στον επόμενο
+         logisticManager.releaseExpectedIncoming(homeRoom, currentTaskTarget.targetId, task.resourceType, currentTaskTarget.amount);
          task.targets.shift();
          haulerStates.transition(this, "MOVING_TO_TARGET", this.creep.memory);
          return;
@@ -268,11 +281,17 @@ const haulerStates = new FSM({
       const result = this.creep.transfer(targetStructure, task.resourceType, amountToTransfer);
       if (result === OK) {
          currentTaskTarget.amount -= amountToTransfer;
+         logisticManager.releaseExpectedIncoming(homeRoom, currentTaskTarget.targetId, task.resourceType, amountToTransfer);
          if (currentTaskTarget.amount <= 0) {
             task.targets.shift();
          }
          carriedAmount -= amountToTransfer;
-         if (carriedAmount <= 0) {
+         if (carriedAmount <= 0 || task.targets.length === 0) {
+            // Αποδέσμευση τυχόν υπολοίπων αν άδειασε ο hauler νωρίτερα
+            for (const rem of task.targets) {
+               logisticManager.releaseExpectedIncoming(homeRoom, rem.targetId, task.resourceType, rem.amount);
+            }
+            logisticManager.completeTask(homeRoom, task.id);
             delete this.creep.memory.task;
             haulerStates.transition(this, "IDLE", this.creep.memory);
             return;
@@ -283,6 +302,7 @@ const haulerStates = new FSM({
          return;
       }
       if (result === ERR_FULL) {
+         logisticManager.releaseExpectedIncoming(homeRoom, currentTaskTarget.targetId, task.resourceType, currentTaskTarget.amount);
          task.targets.shift();
          haulerStates.transition(this, "MOVING_TO_TARGET", this.creep.memory);
          return;
@@ -318,9 +338,20 @@ export class Hauler {
    } // end of run
 
    protected handleMissingOrEmptySource(task: ITask) {
+      const homeRoom = this.creep.memory.homeRoom;
+      if (task.sourceId) {
+         logisticManager.releaseExpectedOutgoing(homeRoom, task.sourceId, task.resourceType, task.amount);
+         task.sourceId = null;
+      }
+
+
       if (this.creep.store.getUsedCapacity(task.resourceType) > 0) {
          haulerStates.transition(this, "MOVING_TO_TARGET", this.creep.memory);
       } else {
+         for (const target of task.targets) {
+            logisticManager.releaseExpectedIncoming(homeRoom, target.targetId, task.resourceType, target.amount);
+         }
+         logisticManager.completeTask(homeRoom, task.id);
          delete this.creep.memory.task;
          haulerStates.transition(this, "IDLE", this.creep.memory);
       }

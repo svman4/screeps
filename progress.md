@@ -3,34 +3,22 @@
 ## 📊 Στατιστικά Project (Auto-generated)
 <!-- STATS_START -->
 - **Branch:** `8-refactor-logistics-manager---transition-to-event-driven-task-queue-performance-optimization`
-- **Τελευταίο Build:** `2026-12-14 16:56 UTC`
-- **Μέγεθος Bundle:** **266.39 KB** / 2048 KB (13.0% του ορίου Screeps)
-- **Αρχεία TypeScript:** `39` αρχεία (`7,213` γραμμές κώδικα)
+- **Τελευταίο Build:** `2026-12-14 22:07 UTC`
+- **Μέγεθος Bundle:** **276.61 KB** / 2048 KB (13.5% του ορίου Screeps)
+- **Αρχεία TypeScript:** `39` αρχεία (`7,372` γραμμές κώδικα)
 <!-- STATS_END -->
 
 > 📝 Σημειώσεις & Σκέψεις (Scratchpad)
-- Στη getNewTask εχω βρει τα validNeeds (ταξινομημένα ως προς Priority). 
--Να βρω και τα sources τα οποία έχουν energy για να δώσουν και να τα ταξινομήσω κατά προτεραιότητα.
+-Εγκατάσταση Private server σε container για τη δοκιμή της κλάσσης. Έχουν γίνει τεράστιες αλλαγές στο κώδικα και του Logistic. ΜΕγαλύτερη αλλαγή η αλλαγή που έγινε σε typescript.
+-ελεγχος για τον πλήρη έλεγχο.
 
 
 
 ## 🎯 Τρέχουσα Εστίαση: `logisticManager` (`src/managers/manager.logistics.ts`)
-- [ ] **Υλοποίηση `getNewTask()` & `getNewTaskForHauler()`:**
-  - [ ] Επιλογή βέλτιστου `sourceId` από `pickupAvailabilities` βάσει προτεραιότητας και `getUnassignedPickupAvailability()`.
-  - [ ] Επιλογή ενός ή πολλαπλών `targets` (multi-drop routing για extensions) από `deliveryNeeds` βάσει `getUnassignedDeliveryNeed()`.
-  - [ ] Δέσμευση πόρων με `reserveExpectedOutgoing()` και `reserveExpectedIncoming()` κατά τη δημιουργία του `ITask` και καταχώρηση στο `activeTasks`.
-- [ ] **Υλοποίηση `cleanupTasks()` & `cleanUpReservations()`:**
-  - [ ] Αφαίρεση ληγμένων ή ολοκληρωμένων tasks (`now - task.created >= LOGISTIC.TASK_MAX_AGE_TICKS` ή νεκρού hauler) με ταυτόχρονη αποδέσμευση μέσω `releaseExpectedOutgoing()` / `releaseExpectedIncoming()`.
-  - [ ] Καθαρισμός παλιών keys από `deliveryNeeds` και `pickupAvailabilities` όταν η δομή/ruin/droppedEnergy δεν υπάρχει πλέον (`!Game.getObjectById(id)`).
-- [ ] **Διορθώσεις Bugs στο `updateEnergyTasks()`:**
-  - [ ] **Ruins & Dropped Energy:** Στο `else` branch περνάει ξανά `energy` αντί για `0` όταν `energy < MIN_PICKUP` (και χρησιμοποιεί `LOGISTIC.MIN_PICKUP.RUINS` αντί για ξεχωριστό threshold στα dropped energies).
-  - [ ] **Ενημέρωση Priority:** Στα `setDeliveryNeed()` και `setPickupAvailability()`, αν το key υπάρχει ήδη, ενημερώνεται μόνο το amount και όχι το `priority`.
-  - [ ] **Missing Targets:** Προσθήκη ελέγχου για `STRUCTURE_TOWER` και `STRUCTURE_STORAGE` (ως fallback sink όταν περισσεύει ενέργεια).
-- [ ] **Υλοποίηση `showRoomInfo()`:** Visual/console debug output για ενεργά tasks, reservations και packets ανά room.
-
-
-
-
+## 🎯 Τρέχουσα Εστίαση: Δοκιμή & Ενεργοποίηση `logisticManager`
+- [ ] **Live Testing & Verification:** Έλεγχος της ροής pickup → multi-drop delivery → reservation release μέσω `showRoomInfo()` σε πραγματικό δωμάτιο.
+- [ ] **Packet Execution (`info[roomName].packets`):** Υλοποίηση επεξεργασίας της ουράς `packets` για μεταφορές πόρων μεταξύ storage, terminal και factory.
+ 
 
 
 ## ✅ Ολοκληρωμένα & Σταθερά (Stable)
@@ -38,18 +26,45 @@
 - [x] **Reservation Accounting:** Μέθοδοι `set/getUnassigned/reserve/release` για `expectedIncoming` και `expectedOutgoing`.
 - [x] **Resource Discovery (`updateEnergyTasks`):** Ανίχνευση πηγών (`sourceContainers`, `storageLink`, `ruins`, `droppedEnergy`) και βασικών στόχων (`spawn`, `extension`, `controllerContainer`) μέσω `roomCache`.
 - [x] **Inter-structure Packets:** Μέθοδος `transferResource()` για δημιουργία `IPacket` μεταξύ structures (storage ↔ terminal/factory).
+ [x] **Διορθώσεις Bugs στο `updateEnergyTasks()`:**
+  - [x] **Ruins & Dropped Energy:** Στο `else` branch περνάει ξανά `energy` αντί για `0` όταν `energy < MIN_PICKUP` (και χρησιμοποιεί `LOGISTIC.MIN_PICKUP.RUINS` αντί για ξεχωριστό threshold στα dropped energies).
+  - [x] **Ενημέρωση Priority:** Στα `setDeliveryNeed()` και `setPickupAvailability()`, αν το key υπάρχει ήδη, ενημερώνεται μόνο το amount και όχι το `priority`.
+  - [x] **Missing Targets:** Προσθήκη ελέγχου για `STRUCTURE_TOWER` και `STRUCTURE_STORAGE` (ως fallback sink όταν περισσεύει ενέργεια).
+- [x] **Υλοποίηση `getNewTask()`:**
+  - [x] Επιλογή βέλτιστου `sourceId` από `pickupAvailabilities` βάσει προτεραιότητας και `getUnassignedPickupAvailability()`.
+  - [x] Επιλογή πολλαπλών `targets` (multi-drop routing για extensions) από `deliveryNeeds` βάσει `getUnassignedDeliveryNeed()`.
+  - [x] Δέσμευση πόρων με `reserveExpectedOutgoing()` και `reserveExpectedIncoming()` κατά τη δημιουργία του `ITask` και καταχώρηση στο `activeTasks`.
+  - [x] Προσθήκη ελέγχου ώστε το pickUpStructure να μην είναι το ίδιο με το targetStructure.
+- [x] **Υλοποίηση `showRoomInfo()`:** Visual/console debug output για ενεργά tasks, reservations και packets ανά room.
+- [x] **Υλοποίηση `cleanupTasks()` & `cleanUpReservations()`:**
+  - [x] Αφαίρεση ληγμένων ή ολοκληρωμένων tasks (`now - task.created >= LOGISTIC.TASK_MAX_AGE_TICKS` ή νεκρού hauler) με ταυτόχρονη αποδέσμευση μέσω `releaseExpectedOutgoing()` / `releaseExpectedIncoming()`.
+  - [x] Καθαρισμός παλιών keys από `deliveryNeeds` και `pickupAvailabilities` όταν η δομή/ruin/droppedEnergy δεν υπάρχει πλέον (`!Game.getObjectById(id)`).
+- [x] **Σειρά εκτέλεσης στη `run()`:** Κλήση της `cleanupTasks(roomName)` πριν από την `cleanUpReservations(roomName)` ώστε πρώτα να αποδεσμεύονται τυχόν reservations από ληγμένα tasks και μετά να διαγράφονται τα ορφανά keys.
+- [x] **Άμεσος καθαρισμός task σε περίπτωση θανάτου Hauler:** Προσθήκη προαιρετικού πεδίου `creepName?: string` στο `ITask` ώστε η `cleanupTasks()` να αποδεσμεύει αμέσως τα reservations (`if (task.creepName && !Game.creeps[task.creepName])`) χωρίς να περιμένει το `TASK_MAX_AGE_TICKS`.
+- [x] **Hauler FSM Integration & Reservation Release (`src/role/role.Hauler.ts`):**
+  - [x] **Task Assignment:** Καταχώρηση `task.haulerId = this.creep.id` και μετάβαση σε `MOVING_TO_SOURCE` ή απευθείας σε `MOVING_TO_TARGET` όταν υπάρχει ήδη φορτίο.
+  - [x] **Pickup Completion:** Μόλις ολοκληρωθεί το `withdraw`/`pickup`, εκτέλεση `releaseExpectedOutgoing()` και μηδενισμός `task.sourceId = null`.
+  - [x] **Target Delivery Completion:** Σε κάθε επιτυχή `transfer`, εκτέλεση `releaseExpectedIncoming()` και αφαίρεση του ολοκληρωμένου target από το `task.targets`.
+  - [x] **Task Cleanup on Completion:** Αφαίρεση του `ITask` από το `activeTasks` μέσω `completeTask()` μόλις αδειάσει το `task.targets` ή ακυρωθεί το task.
+
+
+
 
 ## 📋 Επόμενα Βήματα (Backlog)
-- [ ] **Hauler FSM Integration:** Σύνδεση της κλάσης `Hauler` με τα `ITask` (αποδέσμευση reservation μόλις ολοκληρωθεί το pickup/delivery).
+
 - [ ] **Packet Execution:** Επεξεργασία της ουράς `info[roomName].packets` για μεταφορές storage/terminal/factory.
-- [ ] **Multi-Resource Logistics:** Επέκταση πέρα από `RESOURCE_ENERGY` (minerals, compounds) στα `updateTasks` και `getNewTask`.
+- [] * create task for hauler * Υλοποίηση της getNewTaskForHauler για να βρίσκουμε πηγές και στόχους που βολεύουν το hauler(απόσταση Κτλ)
+
 
 ## 🧠 Αρχιτεκτονικές Σημειώσεις
 - **Heap-Only State (`logisticManager.info`):** Οι ανάγκες, οι διαθεσιμότητες και τα ενεργά tasks κρατιούνται στο heap (εκτός `Memory`) για εξοικονόμηση CPU/serialization. Σε global reset ξαναχτίζονται αυτόματα στο επόμενο `UPDATE_TASKS_INTERVAL`.
 - **Two-Sided Reservations:** Χρήση `expectedOutgoing` στις πηγές και `expectedIncoming` στους στόχους ώστε να μην στέλνονται πολλοί haulers στο ίδιο container ή extension ταυτόχρονα.
+- Η κλάσση logistic αφορά μόνο την μεταφορά της ενέργειας μεταξύ του κάθε δωματίου. Σε κάνενα σημείο της δεν μεταφέρεται άλλο Resource.
+- Οι μεταφορές ενέργειας σε structure όπως terminal, lab, superSpawn θα γίνουν ή στο μέλλον ή σε άλλη κλάσση που θα ελέγξει την "industrial era".
 
 ## 🕒 Πρόσφατες Αλλαγές (Auto-generated)
 <!-- GIT_LOG_START -->
+- `3ae6aca` (2026-12-14) — WIP, change comments on populationManager
 - `2427df7` (2026-12-14) — WIP, Prioritize logistics needs by stored priority
 - `d412a18` (2026-12-14) — Fix npm automation with progress.md
 - `e04aa33` (2026-12-14) — Add automated project progress report
@@ -59,7 +74,6 @@
 - `18cb48e` (2026-12-10) — Update manager.logistics.ts
 - `52c2a91` (2026-12-10) — Update construction.visualizer.ts
 - `639d90a` (2026-12-10) — Update imports and type annotations
-- `27a9260` (2026-12-10) — Count spawning creeps toward room population
 <!-- GIT_LOG_END -->
 
 ## 📌 Εκκρεμότητες Κώδικα (TODO / FIXME)
@@ -67,11 +81,7 @@
 - [ ] `STUB` `loadRawData()` — εκκρεμεί υλοποίηση (`src/construction/construction.layout.BaseLayout.ts:89`)
 - [ ] `TODO` αν είναι σε swamp χτίσιμο σε rcl=3, αλλιώς RCL=4. (`src/construction/construction.layout.Scorer.ts:165`)
 - [ ] `STUB` `findCriticalPath()` — εκκρεμεί υλοποίηση (`src/construction/manager.construction.ts:291`)
-- [ ] `STUB` `getNewTaskForHauler()` — εκκρεμεί υλοποίηση (`src/logistic/manager.logistics.ts:93`)
-- [ ] `TODO` εύρεση καλύτερου PickUp source, βάσει προτεραιότητας. (`src/logistic/manager.logistics.ts:141`)
-- [ ] `STUB` `cleanupTasks()` — εκκρεμεί υλοποίηση (`src/logistic/manager.logistics.ts:425`)
-- [ ] `STUB` `filter()` — εκκρεμεί υλοποίηση (`src/logistic/manager.logistics.ts:429`)
-- [ ] `STUB` `showRoomInfo()` — εκκρεμεί υλοποίηση (`src/logistic/manager.logistics.ts:537`)
+- [ ] `TODO` ΝΑ εξεταστεί αν πρέπει η πηγή να έχει ποτέ σχέση με το target. (`src/logistic/manager.logistics.ts:156`)
 - [ ] `TODO` find the nearest metropolisTo send scount (`src/manager.expansion.ts:192`)
 - [ ] `TODO` Να ενημερώνει για την κατάσταση (`src/military/defence/manager.defense.ts:234`)
 - [ ] `STUB` `run()` — εκκρεμεί υλοποίηση (`src/role/role.base.ts:32`)

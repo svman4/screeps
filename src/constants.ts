@@ -276,23 +276,13 @@ export const POPULATION_GLOBAL_CONFIG = {
 }
 export const LOGISTIC = {
    SOURCE_PRIORITIES: {
-      STORAGE_LINK: 105, // Υψηλότερη προτεραιότητα από Spawn/Extension για να αδειάζει αμέσως το δίκτυο
-      SPAWN_EXTENSION: 100,
-      DROP_ENERGY: 100,
-      SOURCE_CONTAINER: 90,
-      RECOVERY_CONTAINER: 85,
-      TOWER: 80,
-      RUIN: 80,
-      STORAGE: 76,
-      STORAGE_LINK_NORMAL: 75, // Backup priority
-      //CONTROLLER_CONTAINER: 70,
-      //LAB: 40,
-      //TERMINAL_SOURCE: 40,
-      //NUKER: 35,
-      //FACTORY: 35,
-      //POWER_SPAWN: 35,
-      //STORAGE: 10,
-      //TERMINAL: 5
+      STORAGE_LINK: 100, // Υψηλότερη προτεραιότητα από Spawn/Extension για να αδειάζει αμέσως το δίκτυο
+      SPAWN_EXTENSION: 90,
+      DROP_ENERGY: 90,
+      SOURCE_CONTAINER: 80,
+      RECOVERY_CONTAINER: 70,
+      RUIN: 60,
+      STORAGE: 5,
    },
    TARGETS_PRIORITIES: {
       STRUCTURE_SPAWN: 100,
@@ -300,12 +290,8 @@ export const LOGISTIC = {
       STRUCTURE_TOWER: 80,
       STORAGE_LINK_NORMAL: 75, // Backup priority
       CONTROLLER_CONTAINER: 70,
-      //STRUCTURE_LAB: 40,
-      //STRUCTURE_NUKER: 35,
-      //STRUCTURE_FACTORY: 35,
-      //STRUCTURE_POWER_SPAWN: 35,
       STORAGE: 10,
-      //TERMINAL: 5
+
    },
    DEFAULT_PRIORITY_FOR_PACKET_TRANSFER: 1,
    MIN_PICKUP: {
@@ -316,8 +302,8 @@ export const LOGISTIC = {
    },
 
    TARGET_FULL_PREFERENCES: {
-      TERMINAL: TERMINAL_CAPACITY * 0.0,
-      STORAGE: STORAGE_CAPACITY * 0.8,
+      TERMINAL: TERMINAL_CAPACITY * 1,
+      STORAGE: STORAGE_CAPACITY * 1,
       TOWER: TOWER_CAPACITY * 0.8,
       CONTROLLER_CONTAINER: CONTAINER_CAPACITY * 0.6,
       FACTORY: FACTORY_CAPACITY * 1.00,
@@ -328,10 +314,8 @@ export const LOGISTIC = {
       EXTENSION: EXTENSION_ENERGY_CAPACITY,
    },
    UPDATE_TASKS_INTERVAL: 2,
-   TASK_MAX_AGE_TICKS: 50,
-   //DROPPED_SOURCE_ENERGY_LIMIT: 200,
-   //RUINS_SOURCE_ENERGY_LIMIT: 50,
-
+   TASK_MAX_AGE_TICKS: 150,
+   CLEANUP_INTERVAL: 30,
 };
 export const LINK_CONSTANTS = {
    LIMIT_FOR_START_TRANSFER: 400,

@@ -70,6 +70,10 @@ export interface ITaskTarget {
  * Ορίζει μια ανάθεση μεταφοράς πόρου που εκτελεί ο hauler μέσω του FSM του.
  */
 export interface ITask {
+    /**
+     * ο Hauler Που θα κάνει το task.
+     */
+    haulerId?: Id<Creep>;
     /** Προαιρετικό μοναδικό αναγνωριστικό του task για logging, παρακολούθηση ή ακύρωση. */
     id?: string;
     /** Το game tick (`Game.time`) κατά το οποίο δημιουργήθηκε το task. */
@@ -89,9 +93,7 @@ export interface ITask {
 export class logisticManager {
 
     public info: Record<string, LogisticDataForRoom> = {};
-    public getNewTaskForHauler(roomName: string, hauler: Hauler): ITask | null {
-        throw new Error("No implement yet");
-    } // end of getNewTaskForHauler(roomName,hauler)
+
 
     /**
      * Δημιουργεί και επιστρέφει ένα νέο logistics task για έναν hauler σε συγκεκριμένο δωμάτιο.
@@ -112,68 +114,111 @@ export class logisticManager {
         this.init(roomName);
         const hasCargo = haulerCurrentCapacity > 0;
 
-
+        /**  Πόσος χώρος ακόμα υπάρχει στο hauler.*/
         const remainingCapacity = Math.max(0, haulerCapacity - haulerCurrentCapacity);
         const roomData = this.info[roomName];
         /**
-         * τα structures Που χρειάζονται ανάγκες.
+         * Στόχοι που χρειάζονται ενέργεια (ταξινομημένοι κατά προτεραιότητα)
          */
         const validNeeds = Object.values(roomData.deliveryNeeds)
             .map(
                 need => ({
                     need,
-                    unassgned: this.getUnassignedDeliveryNeed(roomName, need.structureId, RESOURCE_ENERGY),
+                    unassigned: this.getUnassignedDeliveryNeed(roomName, need.structureId, RESOURCE_ENERGY),
                     priority: need.priority,
                 }
                 )
             )
-            .filter(item => item.unassgned > 0)
+            .filter(item => item.unassigned > 0)
             .sort((a, b) => b.priority - a.priority);
 
+        // Αν δεν υπάρχει καμία ανάγκη παράδοσης στο δωμάτιο, δεν φτιάχνουμε task
+        if (validNeeds.length === 0) {
+            return null;
+        }
+        /**
+         * Πηγές με διαθέσιμη ενέργεια (ταξινομημένες κατά προτεραιότητα)
+         */
+        const availableEnergy = Object.values(roomData.pickupAvailabilities)
+            .map(available => ({
+                available,
+                unassigned: this.getUnassignedPickupAvailability(roomName, available.structureId, RESOURCE_ENERGY),
+                priority: available.priority,
+            }))
+            .filter(item => item.unassigned > 0)
+            .sort((a, b) => b.priority - a.priority);
 
+        let selectedSourceId: Id<_HasId> | null = null;
+        let availableToDeliver = haulerCurrentCapacity;
 
-        /* Εύρεση source */
-        let placeholderSourceId: Id<_HasId> = null;
-        if (remainingCapacity === 0) {
-            // To creep δεν έχει χώρο. Δίνουμε task χωρίς source, για να πάει σε targets.
-            placeholderSourceId = null;
-        } else {
-            //TODO εύρεση καλύτερου PickUp source, βάσει προτεραιότητας.
-            placeholderSourceId = null;
+        //  Εύρεση πηγής (μόνο αν ο hauler έχει κενό χώρο και δεν μεταφέρει ήδη φορτίο)
+        if (!hasCargo && remainingCapacity > 0) {
+            // Αποφεύγουμε η πηγή να είναι ίδια με τον κορυφαίο στόχο (π.χ. storage -> storage)
+            const bestSource = availableEnergy.find(
+                src => !(validNeeds.length === 1 && src.available.structureId === validNeeds[0].need.structureId)
+            );
+            //TODO ΝΑ εξεταστεί αν πρέπει η πηγή να έχει ποτέ σχέση με το target.
+            if (!bestSource) {
+                return null;
+            }
+
+            selectedSourceId = bestSource.available.structureId;
+            // Η ενέργεια που θα διανείμουμε περιορίζεται από τη χωρητικότητα του hauler ΚΑΙ το απόθεμα της πηγής
+            availableToDeliver = Math.min(remainingCapacity, bestSource.unassigned);
+        }
+        if (availableToDeliver <= 0) {
+            return null;
         }
 
+        const targets: ITaskTarget[] = [];
+        let energyLeftToAssign = availableToDeliver;
+        let highestPriority = validNeeds[0].priority;
 
-        // --------------εύρεση target.
-        let placeholderTargetId: Id<_HasId> = null;
+        for (const item of validNeeds) {
+            if (energyLeftToAssign <= 0) break;
 
+            // Μην παραδίδεις στην ίδια δομή από την οποία μόλις έκανες pickup
+            if (item.need.structureId === selectedSourceId) continue;
 
+            const amountForTarget = Math.min(energyLeftToAssign, item.unassigned);
+            if (amountForTarget > 0) {
+                targets.push({
+                    targetId: item.need.structureId,
+                    amount: amountForTarget,
+                });
+                energyLeftToAssign -= amountForTarget;
+            }
+        }
 
+        // Αν τελικά δεν βρέθηκε έγκυρος στόχος (π.χ. υπήρχε μόνο το ίδιο structure)
+        if (targets.length === 0) {
+            return null;
+        }
 
+        const totalTaskAmount = availableToDeliver - energyLeftToAssign;
 
+        // 5. Δέσμευση πόρων (Two-Sided Reservations)
+        if (selectedSourceId) {
+            this.reserveExpectedOutgoing(roomName, selectedSourceId, RESOURCE_ENERGY, totalTaskAmount);
+        }
+        for (const target of targets) {
+            this.reserveExpectedIncoming(roomName, target.targetId, RESOURCE_ENERGY, target.amount);
+        }
 
-        const taskAmount = hasCargo ? haulerCurrentCapacity : Math.min(remainingCapacity, 50);
-        const pickUpSources = this.info[roomName].pickupAvailabilities;
-        const needs = this.info[roomName].deliveryNeeds;
-        let i = 0;
-        let source: any = null;
-
-
-
-
-        return {
-            id: `task-${roomName}-${Game.time}`,
+        // 6. Δημιουργία & καταχώρηση του Task στα activeTasks
+        const newTask: ITask = {
+            id: `task-${roomName}-${Game.time}-${Math.floor(Math.random() * 1000)}`,
             created: Game.time,
-            sourceId: hasCargo ? null : placeholderSourceId,
-            targets: [
-                {
-                    targetId: placeholderTargetId,
-                    amount: taskAmount
-                }
-            ],
+            sourceId: selectedSourceId,
+            targets,
             resourceType: RESOURCE_ENERGY,
-            amount: taskAmount,
-            priority: 1
+            amount: totalTaskAmount,
+            priority: highestPriority,
         };
+
+        roomData.activeTasks.push(newTask);
+
+        return newTask;
     } // end of getNewTask
     public run(roomName: string) {
         const room = Game.rooms[roomName];
@@ -185,9 +230,10 @@ export class logisticManager {
 
 
 
-        if (Game.time % 30 === 0) {
-            this.cleanUpReservations(roomName);
+        if (Game.time % LOGISTIC.CLEANUP_INTERVAL === 0) {
             this.cleanupTasks(roomName);
+            this.cleanUpReservations(roomName);
+
         }
         return;
     }
@@ -222,6 +268,7 @@ export class logisticManager {
                 priority: priority
             };
         } else {
+            // Το Priority έχει ήδη τιμή από την πρώτη καταχώρηση, και δε πρόκειται να αλλάξει
             roomData.deliveryNeeds[key].requiredAmount = sanitizedAmount;
         }
     } // end of setDeliveryNeed
@@ -323,6 +370,7 @@ export class logisticManager {
                 priority: priority,
             };
         } else {
+            // Το Priority έχει ήδη τιμή από την πρώτη καταχώρηση, και δε πρόκειται να αλλάξει
             roomData.pickupAvailabilities[key].availableAmount = sanitizedAmount;
         }
     }
@@ -421,27 +469,68 @@ export class logisticManager {
 
 
     private cleanupTasks(roomName: string) {
+        const roomData = this.info[roomName];
+        if (!roomData) {
+            return;
+        }
         const now = Game.time;
-        throw new Error('Method not implemented.');
-        //this.info[roomName].energyTasks = this.info[roomName].energyTasks.filter((task: ITask) => (now - task.created) < LOGISTIC.TASK_MAX_AGE_TICKS);
+        const remainingTasks: ITask[] = [];
+        for (const task of roomData.activeTasks) {
+            const isExpired = (now - task.created) >= LOGISTIC.TASK_MAX_AGE_TICKS;
+            const hasNoTargets = !task.targets || task.targets.length === 0;
+            const isCreepDead = task.haulerId ? !Game.getObjectById(task.haulerId) : false;
+            if (isExpired || hasNoTargets || isCreepDead) {
+                // Αφού το task δεν έχει πηγές, τότε αποδεσμεύουμεε την κράτηση ενέργειας από την πηγή, για χρήση σε άλλο task
+                if (task.sourceId) {
+                    this.releaseExpectedOutgoing(roomName, task.sourceId, task.resourceType, task.amount);
+                }
+                for (const target of task.targets) {
+                    this.releaseExpectedIncoming(roomName, target.targetId, task.resourceType, target.amount);
+                }
+            } else {
+                remainingTasks.push(task);
+            }
+        }
+        roomData.activeTasks = remainingTasks;
+    } // end of cleanupTasks
+    public completeTask(roomName: string, taskId?: string): void {
+        const roomData = this.info[roomName];
+        if (!roomData || !taskId) return;
+        roomData.activeTasks = roomData.activeTasks.filter(t => t.id !== taskId);
     }
     private cleanUpReservations(roomName: string) {
-        throw new Error('Method not implemented.');
-    }
-    private getTargetPriority(structureId: Id<_HasId>): number {
-        const structure = Game.getObjectById(structureId) as AnyStructure;
-        if (!structure) {
-            return 0;
+        const roomData = this.info[roomName];
+        if (!roomData) {
+            return;
         }
-        return LOGISTIC.TARGETS_PRIORITIES[structure.structureType];
-    } // end of getTargetPriority(id)
+        for (const key of Object.keys(roomData.deliveryNeeds)) {
+            const entry = roomData.deliveryNeeds[key];
+            const obj = Game.getObjectById(entry.structureId);
+            if (!obj) {
+                delete roomData.deliveryNeeds[key];
+            }
+        }
+        //----------Καθαρισμός ανύπαρκτων πηγών (ruins, droppedEnergy, κατεστραμμένα containers)---
+        for (const key of Object.keys(roomData.pickupAvailabilities)) {
+            const entry = roomData.pickupAvailabilities[key];
+            const obj = Game.getObjectById(entry.structureId);
+            if (!obj) {
+                delete roomData.pickupAvailabilities[key];
+            }
+        }
+    } // end of cleanUpReservations
+
+    /**
+     * 
+     * @param roomName 
+     */
     private updateEnergyTasks(roomName: string): void {
         const Room = Game.rooms[roomName];
         const roomRCL: number = Room.controller.level;
-
-        // check for soureContainers
+        const cache = roomCache.in(roomName);
+        // check for sourceContainers
         {
-            const sourceContainers = roomCache.in(roomName).sourceContainers;
+            const sourceContainers = cache.sourceContainers;
 
             for (const container of sourceContainers) {
                 const energy = container.store.getUsedCapacity(RESOURCE_ENERGY);
@@ -453,9 +542,9 @@ export class logisticManager {
                 }
             }
         }
-        // check ForStorageLink
+        // check for StorageLink
         {
-            const storageLink = roomCache.in(roomName).storageLink;
+            const storageLink = cache.storageLink;
             if (storageLink) {
                 const linkEnergy = storageLink.store.getUsedCapacity(RESOURCE_ENERGY);
                 if (linkEnergy >= LOGISTIC.MIN_PICKUP.STORAGE_LINK) {
@@ -468,60 +557,78 @@ export class logisticManager {
 
         // check ruins
         {
-            const ruins = roomCache.in(roomName).ruins;
+            const ruins = cache.ruins;
             for (const ruin of ruins) {
                 const energy = ruin.store.getUsedCapacity(RESOURCE_ENERGY);
                 if (energy >= LOGISTIC.MIN_PICKUP.RUINS) {
                     this.setPickupAvailability(roomName, ruin.id, RESOURCE_ENERGY, energy, LOGISTIC.SOURCE_PRIORITIES.RUIN);
                 } else {
-                    this.setPickupAvailability(roomName, ruin.id, RESOURCE_ENERGY, energy, LOGISTIC.SOURCE_PRIORITIES.RUIN);
+                    this.setPickupAvailability(roomName, ruin.id, RESOURCE_ENERGY, 0, LOGISTIC.SOURCE_PRIORITIES.RUIN);
                 }
             }
         }
 
         //check droppedEnergy 
         {
-            const droppedEnergies = roomCache.in(roomName).droppedEnergy;
+            const droppedEnergies = cache.droppedEnergy;
             for (const droppedEnergy of droppedEnergies) {
                 const energy = droppedEnergy.amount;
                 if (energy >= LOGISTIC.MIN_PICKUP.RUINS) {
                     this.setPickupAvailability(roomName, droppedEnergy.id, RESOURCE_ENERGY, energy, LOGISTIC.SOURCE_PRIORITIES.DROP_ENERGY);
                 } else {
-                    this.setPickupAvailability(roomName, droppedEnergy.id, RESOURCE_ENERGY, energy, LOGISTIC.SOURCE_PRIORITIES.DROP_ENERGY);
+                    this.setPickupAvailability(roomName, droppedEnergy.id, RESOURCE_ENERGY, 0, LOGISTIC.SOURCE_PRIORITIES.DROP_ENERGY);
                 }
             }
 
         }
+
         // Check for targets(structures who needs energy) -------------------------
-        const spawns: AnyStoreStructure[] = roomCache.in(roomName).groupedStructures[STRUCTURE_SPAWN] as AnyStoreStructure[];
+        const spawns: AnyStoreStructure[] = cache.groupedStructures[STRUCTURE_SPAWN] as AnyStoreStructure[];
         for (const target of spawns) {
-            const missing = target.store.getUsedCapacity(RESOURCE_ENERGY);
-            if (missing < LOGISTIC.TARGET_FULL_PREFERENCES.SPAWN) {
-                this.setDeliveryNeed(roomName, target.id, RESOURCE_ENERGY, SPAWN_ENERGY_CAPACITY - missing, LOGISTIC.TARGETS_PRIORITIES.STRUCTURE_SPAWN);
+            const havingEnergy = target.store.getUsedCapacity(RESOURCE_ENERGY);
+            if (havingEnergy < LOGISTIC.TARGET_FULL_PREFERENCES.SPAWN) {
+                this.setDeliveryNeed(roomName, target.id, RESOURCE_ENERGY, SPAWN_ENERGY_CAPACITY - havingEnergy, LOGISTIC.TARGETS_PRIORITIES.STRUCTURE_SPAWN);
             } else {
                 this.setDeliveryNeed(roomName, target.id, RESOURCE_ENERGY, 0, LOGISTIC.TARGETS_PRIORITIES.STRUCTURE_SPAWN);
             }
         }
-        const extensions: AnyStoreStructure[] = roomCache.in(roomName).groupedStructures[STRUCTURE_EXTENSION] as AnyStoreStructure[];
+        const extensions: AnyStoreStructure[] = cache.groupedStructures[STRUCTURE_EXTENSION] as AnyStoreStructure[];
         for (const target of extensions) {
-            const missing = target.store.getUsedCapacity(RESOURCE_ENERGY);
-            if (missing < LOGISTIC.TARGET_FULL_PREFERENCES.EXTENSION[roomRCL]) {
-                this.setDeliveryNeed(roomName, target.id, RESOURCE_ENERGY, EXTENSION_ENERGY_CAPACITY[roomRCL] - missing, LOGISTIC.TARGETS_PRIORITIES.STRUCTURE_EXTENSION);
+            const havingEnergy = target.store.getUsedCapacity(RESOURCE_ENERGY);
+            if (havingEnergy < LOGISTIC.TARGET_FULL_PREFERENCES.EXTENSION[roomRCL]) {
+                this.setDeliveryNeed(roomName, target.id, RESOURCE_ENERGY, EXTENSION_ENERGY_CAPACITY[roomRCL] - havingEnergy, LOGISTIC.TARGETS_PRIORITIES.STRUCTURE_EXTENSION);
             } else {
                 this.setDeliveryNeed(roomName, target.id, RESOURCE_ENERGY, 0, LOGISTIC.TARGETS_PRIORITIES.STRUCTURE_EXTENSION);
             }
         }
 
-        const controllerContainer = roomCache.in(roomName).controllerContainer as AnyStoreStructure;
+        const controllerContainer = cache.controllerContainer as AnyStoreStructure;
         if (controllerContainer) {
-            const missing = controllerContainer.store.getUsedCapacity(RESOURCE_ENERGY);
-            if (missing < LOGISTIC.TARGET_FULL_PREFERENCES.CONTROLLER_CONTAINER) {
-                this.setDeliveryNeed(roomName, controllerContainer.id, RESOURCE_ENERGY, CONTAINER_CAPACITY - missing, LOGISTIC.TARGETS_PRIORITIES.CONTROLLER_CONTAINER);
+            const havingEnergy = controllerContainer.store.getUsedCapacity(RESOURCE_ENERGY);
+            if (havingEnergy < LOGISTIC.TARGET_FULL_PREFERENCES.CONTROLLER_CONTAINER) {
+                this.setDeliveryNeed(roomName, controllerContainer.id, RESOURCE_ENERGY, CONTAINER_CAPACITY - havingEnergy, LOGISTIC.TARGETS_PRIORITIES.CONTROLLER_CONTAINER);
             } else {
                 this.setDeliveryNeed(roomName, controllerContainer.id, RESOURCE_ENERGY, 0, LOGISTIC.TARGETS_PRIORITIES.CONTROLLER_CONTAINER);
             }
         }
-
+        const towers: AnyStoreStructure[] = cache.groupedStructures[STRUCTURE_TOWER] as AnyStoreStructure[];
+        for (const tower of towers) {
+            const havingEnergy = tower.store.getUsedCapacity(RESOURCE_ENERGY);
+            if (havingEnergy < LOGISTIC.TARGET_FULL_PREFERENCES.TOWER) {
+                this.setDeliveryNeed(roomName, tower.id, RESOURCE_ENERGY, TOWER_CAPACITY - havingEnergy, LOGISTIC.TARGETS_PRIORITIES.STRUCTURE_TOWER);
+            } else {
+                this.setDeliveryNeed(roomName, tower.id, RESOURCE_ENERGY, 0, LOGISTIC.TARGETS_PRIORITIES.STRUCTURE_TOWER);
+            }
+        }
+        const storage = Room.storage;
+        if (storage) {
+            const havingEnergy = storage.store.getUsedCapacity(RESOURCE_ENERGY);
+            if (havingEnergy < LOGISTIC.TARGET_FULL_PREFERENCES.STORAGE) {
+                this.setDeliveryNeed(roomName, storage.id, RESOURCE_ENERGY, STORAGE_CAPACITY - havingEnergy, LOGISTIC.TARGETS_PRIORITIES.STORAGE);
+            } else {
+                this.setDeliveryNeed(roomName, storage.id, RESOURCE_ENERGY, 0, LOGISTIC.TARGETS_PRIORITIES.STORAGE);
+            }
+        }
     } // end of updateEnergyTasks
     private init(roomName: string) {
         if (!this.info[roomName]) {
@@ -533,8 +640,53 @@ export class logisticManager {
             };
         }
     }
-    public showRoomInfo(roomName: string) {
-        throw new Error('Method not implemented.');
+    public showRoomInfo(roomName: string): void {
+        const roomData = this.info[roomName];
+        if (!roomData) {
+            console.log(`[LogisticManager] Δεν υπάρχουν δεδομένα για το δωμάτιο ${roomName}.`);
+            return;
+        }
+
+        const lines: string[] = [];
+        lines.push(`=== 📦 Logistics Info: ${roomName} (Tick: ${Game.time}) ===`);
+
+        // 1. Pickup Availabilities
+        const sources = Object.values(roomData.pickupAvailabilities).filter(s => s.availableAmount > 0 || s.expectedOutgoing > 0);
+        lines.push(`🟢 Πηγές (${sources.length}):`);
+        for (const s of sources) {
+            const obj = Game.getObjectById(s.structureId) as any;
+            const label = obj?.structureType ?? (obj?.amount !== undefined ? 'dropped' : 'ruin');
+            const pos = obj?.pos ? `(${obj.pos.x},${obj.pos.y})` : '(?)';
+            lines.push(`   • ${label} ${pos} [${s.structureId.slice(-4)}]: Avail=${s.availableAmount}, Reserved=${s.expectedOutgoing}, Prio=${s.priority}`);
+        }
+
+        // 2. Delivery Needs
+        const needs = Object.values(roomData.deliveryNeeds).filter(n => n.requiredAmount > 0 || n.expectedIncoming > 0);
+        lines.push(`🔴 Στόχοι (${needs.length}):`);
+        for (const n of needs) {
+            const obj = Game.getObjectById(n.structureId) as AnyStructure | null;
+            const label = obj?.structureType ?? 'unknown';
+            const pos = obj?.pos ? `(${obj.pos.x},${obj.pos.y})` : '(?)';
+            lines.push(`   • ${label} ${pos} [${n.structureId.slice(-4)}]: Need=${n.requiredAmount}, Incoming=${n.expectedIncoming}, Prio=${n.priority}`);
+        }
+
+        // 3. Active Tasks
+        lines.push(`🚚 Ενεργά Tasks (${roomData.activeTasks.length}):`);
+        for (const t of roomData.activeTasks) {
+            const age = Game.time - t.created;
+            const targetSummary = t.targets.map(tg => `${tg.targetId.slice(-4)}(${tg.amount})`).join(' -> ');
+            lines.push(`   • [${t.id}] Age=${age}t | Amt=${t.amount} | Src=${t.sourceId ? t.sourceId.slice(-4) : 'CARGO'} -> [${targetSummary}]`);
+        }
+
+        // 4. Packets
+        if (roomData.packets.length > 0) {
+            lines.push(`📨 Packets (${roomData.packets.length}):`);
+            for (const p of roomData.packets) {
+                lines.push(`   • ${p.resourceType}: ${p.transferredAmount}/${p.totalAmount} (${p.source.structureType} -> ${p.target.structureType})`);
+            }
+        }
+
+        console.log(lines.join('\n'));
     }
 } // end of class 
 export default new logisticManager;

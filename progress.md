@@ -3,10 +3,15 @@
 ## 📊 Στατιστικά Project (Auto-generated)
 <!-- STATS_START -->
 - **Branch:** `8-refactor-logistics-manager---transition-to-event-driven-task-queue-performance-optimization`
-- **Τελευταίο Build:** `2026-12-14 15:58 UTC`
+- **Τελευταίο Build:** `2026-12-14 16:23 UTC`
 - **Μέγεθος Bundle:** **266.40 KB** / 2048 KB (13.0% του ορίου Screeps)
 - **Αρχεία TypeScript:** `39` αρχεία (`7,210` γραμμές κώδικα)
 <!-- STATS_END -->
+> 📝 Σημειώσεις & Σκέψεις (Scratchpad)
+- Σκέφτομαι μήπως για τα extensions κάνω bundle 2-3 κοντινά μαζί στο ίδιο `ITask` ώστε ο hauler να μη γυρίζει για 50 energy.
+- Να ελέγξω τι γίνεται αν χαθεί το room ή αλλάξει RCL ενώ υπάρχουν ενεργά reservations στο heap.
+- Εναλλακτική ιδέα για το `cleanupTasks`: αντί να σαρώνω όλα τα tasks κάθε 30 ticks, να ελέγχω μόνο όσα έχουν περάσει το `TASK_MAX_AGE_TICKS` ή αν το creep δεν υπάρχει πια στο `Game.creeps`.
+
 
 ## 🎯 Τρέχουσα Εστίαση: `logisticManager` (`src/managers/manager.logistics.ts`)
 - [ ] **Υλοποίηση `getNewTask()` & `getNewTaskForHauler()`:**
@@ -39,6 +44,7 @@
 
 ## 🕒 Πρόσφατες Αλλαγές (Auto-generated)
 <!-- GIT_LOG_START -->
+- `e04aa33` (2026-12-14) — Add automated project progress report
 - `4587eda` (2026-12-13) — Prioritize logistics sources and targets
 - `452b05c` (2026-12-12) — Prepare prioritized hauler task selection
 - `4f7822f` (2026-12-11) — Update manager.logistics.ts
@@ -48,7 +54,6 @@
 - `27a9260` (2026-12-10) — Count spawning creeps toward room population
 - `04a4706` (2026-12-10) — Update manager.construction.ts
 - `bc86baa` (2026-12-10) — Fix damaged structure queue handling
-- `b29b30e` (2026-12-10) — Optimize defense repairs and spawn quotas
 <!-- GIT_LOG_END -->
 
 ## 📌 Εκκρεμότητες Κώδικα (TODO / FIXME)

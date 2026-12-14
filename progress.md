@@ -1,0 +1,62 @@
+# Screeps Bot (Svman4) — Progress & Roadmap
+
+## 📊 Στατιστικά Project (Auto-generated)
+<!-- STATS_START -->
+- **Branch:** `8-refactor-logistics-manager---transition-to-event-driven-task-queue-performance-optimization`
+- **Τελευταίο Build:** `2026-12-14 16:56 UTC`
+- **Μέγεθος Bundle:** **266.39 KB** / 2048 KB (13.0% του ορίου Screeps)
+- **Αρχεία TypeScript:** `39` αρχεία (`7,213` γραμμές κώδικα)
+<!-- STATS_END -->
+
+> 📝 Σημειώσεις & Σκέψεις (Scratchpad)
+- 
+
+
+
+## 🎯 Τρέχουσα Εστίαση: `logisticManager` (`src/managers/manager.logistics.ts`)
+  
+## ✅ Ολοκληρωμένα & Σταθερά (Stable)
+- 
+
+## 📋 Επόμενα Βήματα (Backlog)
+- [ ] **Packet Execution:** Επεξεργασία της ουράς `info[roomName].packets` για μεταφορές storage/terminal/factory.
+- [ ] **Multi-Resource Logistics:** Επέκταση πέρα από `RESOURCE_ENERGY` (minerals, compounds) στα `updateTasks` και `getNewTask`.
+
+## 🧠 Αρχιτεκτονικές Σημειώσεις
+- Η κλάσση src\logistic\manager.logistics.ts αφορά μόνο την μεταφορά της ενέργειας μεταξύ του κάθε δωματίου. Σε κάνενα σημείο της δεν μεταφέρεται άλλο Resource.
+
+## 🕒 Πρόσφατες Αλλαγές (Auto-generated)
+<!-- GIT_LOG_START -->
+- `2427df7` (2026-12-14) — WIP, Prioritize logistics needs by stored priority
+- `d412a18` (2026-12-14) — Fix npm automation with progress.md
+- `e04aa33` (2026-12-14) — Add automated project progress report
+- `4587eda` (2026-12-13) — Prioritize logistics sources and targets
+- `452b05c` (2026-12-12) — Prepare prioritized hauler task selection
+- `4f7822f` (2026-12-11) — Update manager.logistics.ts
+- `18cb48e` (2026-12-10) — Update manager.logistics.ts
+- `52c2a91` (2026-12-10) — Update construction.visualizer.ts
+- `639d90a` (2026-12-10) — Update imports and type annotations
+- `27a9260` (2026-12-10) — Count spawning creeps toward room population
+<!-- GIT_LOG_END -->
+
+## 📌 Εκκρεμότητες Κώδικα (TODO / FIXME)
+<!-- TODO_START -->
+- [ ] `STUB` `loadRawData()` — εκκρεμεί υλοποίηση (`src/construction/construction.layout.BaseLayout.ts:89`)
+- [ ] `TODO` αν είναι σε swamp χτίσιμο σε rcl=3, αλλιώς RCL=4. (`src/construction/construction.layout.Scorer.ts:165`)
+- [ ] `STUB` `findCriticalPath()` — εκκρεμεί υλοποίηση (`src/construction/manager.construction.ts:291`)
+- [ ] `STUB` `getNewTaskForHauler()` — εκκρεμεί υλοποίηση (`src/logistic/manager.logistics.ts:93`)
+- [ ] `TODO` εύρεση καλύτερου PickUp source, βάσει προτεραιότητας. (`src/logistic/manager.logistics.ts:141`)
+- [ ] `STUB` `cleanupTasks()` — εκκρεμεί υλοποίηση (`src/logistic/manager.logistics.ts:425`)
+- [ ] `STUB` `filter()` — εκκρεμεί υλοποίηση (`src/logistic/manager.logistics.ts:429`)
+- [ ] `STUB` `showRoomInfo()` — εκκρεμεί υλοποίηση (`src/logistic/manager.logistics.ts:537`)
+- [ ] `TODO` find the nearest metropolisTo send scount (`src/manager.expansion.ts:192`)
+- [ ] `TODO` Να ενημερώνει για την κατάσταση (`src/military/defence/manager.defense.ts:234`)
+- [ ] `STUB` `run()` — εκκρεμεί υλοποίηση (`src/role/role.base.ts:32`)
+- [ ] `TODO` εφόσον δε βρει task τότε να πηγαίνει εκτός δρόμου ώστε να μην ενοχλεί. (`src/role/role.Hauler.ts:31`)
+- [ ] `TODO` μήπως να κοιτάμε αν υπάρχει πηγή γύρω μας την ώρα που περπατάμε; (`src/role/role.Hauler.ts:74`)
+- [ ] `TODO` να δημιουργεί μόνο simpleHarvester που να μην προσπαθούν να τραβήξουν από τυχόν container. Νομίζω καλό θα ήταν οι simpleHarvester να είναι όσα workpart χρειάζονται για να αδειάσουν οι πηγές επί δύο.Μιας και οι περισσότεροι δε θα κάνουν harvesting αλλά building ή upgrader ή θα είναι σε διαδρομοί. (`src/spawn/spawn.populationManager.ts:58`)
+- [ ] `TODO` από το earlyGameEra να φεύγει όταν μπορούν να φτιαχτούν ολόκληροι staticHarvester με 5 work parts. Και τότε θα πηγαίνουμε στην containerEra. (`src/spawn/spawn.populationManager.ts:59`)
+- [ ] `TODO` να υπολογίζει πόσα Works Parts μπορούμε να χρησιμοποιήσουμε βάσει του room.memory.energyNetFlow Και να δούμε τι θα κάνουμε όταν δεν υπάρχει. (`src/spawn/spawn.populationManager.ts:171`)
+- [ ] `TODO` Να υπολογίζει την ανάγκη για συντήρηση του δωματίου. ROADS, RAMPART Κτλ. (`src/spawn/spawn.populationManager.ts:177`)
+- [ ] `TODO` ΝΑ υπολογίζει την ανάγκη για αναβάθμιση των τοιχών (CONSTRUCTED WALL) (`src/spawn/spawn.populationManager.ts:178`)
+<!-- TODO_END -->

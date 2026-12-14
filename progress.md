@@ -21,6 +21,7 @@
 ## 📋 Επόμενα Βήματα (Backlog)
 - [ ] **Packet Execution:** Επεξεργασία της ουράς `info[roomName].packets` για μεταφορές storage/terminal/factory.
 - [ ] **Multi-Resource Logistics:** Επέκταση πέρα από `RESOURCE_ENERGY` (minerals, compounds) στα `updateTasks` και `getNewTask`.
+  [ ] **find preferred spawn.** Αναζήτηση του καλύτερου spawn. Το πρώτο spawn μπαίνει όσο γίνεται πιο κοντά στις πηγές, αλλά στην εξέλιξη του παιχνιδιού, ίσως ήταν καλύτερη η χρήση του κοντινότερου στο storage.
 
 ## 🧠 Αρχιτεκτονικές Σημειώσεις
 - Η κλάσση src\logistic\manager.logistics.ts αφορά μόνο την μεταφορά της ενέργειας μεταξύ του κάθε δωματίου. Σε κάνενα σημείο της δεν μεταφέρεται άλλο Resource.

@@ -89,7 +89,7 @@ export interface ITask {
 export class logisticManager {
 
     public info: Record<string, LogisticDataForRoom> = {};
-    public getNewTaskForHauler(roomName: string, hauler: Hauler) {
+    public getNewTaskForHauler(roomName: string, hauler: Hauler): ITask | null {
         throw new Error("No implement yet");
     } // end of getNewTaskForHauler(roomName,hauler)
 
@@ -115,12 +115,15 @@ export class logisticManager {
 
         const remainingCapacity = Math.max(0, haulerCapacity - haulerCurrentCapacity);
         const roomData = this.info[roomName];
+        /**
+         * τα structures Που χρειάζονται ανάγκες.
+         */
         const validNeeds = Object.values(roomData.deliveryNeeds)
             .map(
                 need => ({
                     need,
                     unassgned: this.getUnassignedDeliveryNeed(roomName, need.structureId, RESOURCE_ENERGY),
-                    priority: this.getTargetPriority(need.structureId),
+                    priority: need.priority,
                 }
                 )
             )

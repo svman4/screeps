@@ -3,8 +3,8 @@
 ## 📊 Στατιστικά Project (Auto-generated)
 <!-- STATS_START -->
 - **Branch:** `8-refactor-logistics-manager---transition-to-event-driven-task-queue-performance-optimization`
-- **Τελευταίο Build:** `2026-12-14 16:51 UTC`
-- **Μέγεθος Bundle:** **266.47 KB** / 2048 KB (13.0% του ορίου Screeps)
+- **Τελευταίο Build:** `2026-12-14 16:56 UTC`
+- **Μέγεθος Bundle:** **266.39 KB** / 2048 KB (13.0% του ορίου Screeps)
 - **Αρχεία TypeScript:** `39` αρχεία (`7,213` γραμμές κώδικα)
 <!-- STATS_END -->
 
@@ -50,6 +50,7 @@
 
 ## 🕒 Πρόσφατες Αλλαγές (Auto-generated)
 <!-- GIT_LOG_START -->
+- `2427df7` (2026-12-14) — WIP, Prioritize logistics needs by stored priority
 - `d412a18` (2026-12-14) — Fix npm automation with progress.md
 - `e04aa33` (2026-12-14) — Add automated project progress report
 - `4587eda` (2026-12-13) — Prioritize logistics sources and targets
@@ -59,7 +60,6 @@
 - `52c2a91` (2026-12-10) — Update construction.visualizer.ts
 - `639d90a` (2026-12-10) — Update imports and type annotations
 - `27a9260` (2026-12-10) — Count spawning creeps toward room population
-- `04a4706` (2026-12-10) — Update manager.construction.ts
 <!-- GIT_LOG_END -->
 
 ## 📌 Εκκρεμότητες Κώδικα (TODO / FIXME)
@@ -80,4 +80,6 @@
 - [ ] `TODO` να δημιουργεί μόνο simpleHarvester που να μην προσπαθούν να τραβήξουν από τυχόν container. Νομίζω καλό θα ήταν οι simpleHarvester να είναι όσα workpart χρειάζονται για να αδειάσουν οι πηγές επί δύο.Μιας και οι περισσότεροι δε θα κάνουν harvesting αλλά building ή upgrader ή θα είναι σε διαδρομοί. (`src/spawn/spawn.populationManager.ts:58`)
 - [ ] `TODO` από το earlyGameEra να φεύγει όταν μπορούν να φτιαχτούν ολόκληροι staticHarvester με 5 work parts. Και τότε θα πηγαίνουμε στην containerEra. (`src/spawn/spawn.populationManager.ts:59`)
 - [ ] `TODO` να υπολογίζει πόσα Works Parts μπορούμε να χρησιμοποιήσουμε βάσει του room.memory.energyNetFlow Και να δούμε τι θα κάνουμε όταν δεν υπάρχει. (`src/spawn/spawn.populationManager.ts:171`)
+- [ ] `TODO` Να υπολογίζει την ανάγκη για συντήρηση του δωματίου. ROADS, RAMPART Κτλ. (`src/spawn/spawn.populationManager.ts:177`)
+- [ ] `TODO` ΝΑ υπολογίζει την ανάγκη για αναβάθμιση των τοιχών (CONSTRUCTED WALL) (`src/spawn/spawn.populationManager.ts:178`)
 <!-- TODO_END -->

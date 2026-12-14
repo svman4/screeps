@@ -174,8 +174,8 @@ export class PopulationManager {
 
         const totalIncome = context.sources.length * INCOME_PER_SOURCE;
         let availableEnergyPerTick = totalIncome - POPULATION_MODULE_CONFIG.MAINTENANCE_BUFFER;
-        // Να υπολογίζει την ανάγκη για συντήρηση του δωματίου. ROADS, RAMPART Κτλ.
-        // ΝΑ υπολογίζει την ανάγκη για αναβάθμιση των τοιχών (CONSTRUCTED WALL)
+        // TODO Να υπολογίζει την ανάγκη για συντήρηση του δωματίου. ROADS, RAMPART Κτλ.
+        // TODO ΝΑ υπολογίζει την ανάγκη για αναβάθμιση των τοιχών (CONSTRUCTED WALL)
         if (context.storage) {
             const energy = context.storage.store[RESOURCE_ENERGY];
             const storageCapacity = context.storage.store.getCapacity();
@@ -211,7 +211,7 @@ export class PopulationManager {
             upgraderWork = Math.min(upgraderWork, POPULATION_MODULE_CONFIG.MAX_UPGRADER_WORK_RCL8);
         }
 
-        // Τα όρια πλέον αποθηκεύονται στο nested object 'parts'
+
         limits.parts[ROLES.UPGRADER] = Math.max(Math.floor(upgraderWork), 1);
         limits.parts[ROLES.BUILDER] = Math.floor(builderWork);
         debugConsole.debugObject("PopulationManager", "limits ", limits);

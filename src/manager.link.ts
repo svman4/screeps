@@ -25,7 +25,7 @@ interface RoomLinkData {
 }
 export class LinkManager {
 
-    private info: Record<string, RoomLinkData>;
+    private info: Record<string, RoomLinkData> = {};
 
 
     private initRoomData(roomName: string) {

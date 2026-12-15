@@ -194,8 +194,8 @@ export class PopulationManager {
      */
     private _distributeWorkQuotas(context: IContext, limits: IPopulationLimits) {
         let availableEnergyPerTick = this.calculateAvailableEnergyPerTick(context); // πόσα energy ανά tick μπορούμε να χρησιμοποιήσουμε.
-        debugConsole.debugObject("PopulationManager", "context ", context);
-        debugConsole.debugText("PopulationManager", "" + availableEnergyPerTick);
+        //debugConsole.debugObject("PopulationManager", "context ", context);
+        //debugConsole.debugText("PopulationManager", "" + availableEnergyPerTick);
         let builderWork = 0;
         let upgraderWork = 1 * POPULATION_MODULE_CONFIG.UPGRADE_EFFICIENCY; // Το λιγότερο 1 work για upgrade.
 

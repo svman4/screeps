@@ -71,7 +71,9 @@ class DefenceManager {
     } // end of run
     private findBestTargetForTower(roomName: string, tower: StructureTower): AnyStructure | null {
         let damStructure = this.damagedStructures[roomName][0] as AnyStructure;
-
+        if (!damStructure) {
+            return null;
+        }
         const limit = Memory.rooms[roomName]["wallLimit"];
         let isDamaged = (damStructure.structureType === STRUCTURE_WALL || damStructure.structureType === STRUCTURE_RAMPART) ?
             damStructure.hits < limit :

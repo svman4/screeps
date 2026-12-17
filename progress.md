@@ -3,14 +3,14 @@
 ## 📊 Στατιστικά Project (Auto-generated)
 <!-- STATS_START -->
 - **Branch:** `8-refactor-logistics-manager---transition-to-event-driven-task-queue-performance-optimization`
-- **Τελευταίο Build:** `2026-12-15 14:32 UTC`
-- **Μέγεθος Bundle:** **77.85 KB** / 2048 KB (3.8% του ορίου Screeps)
-- **Αρχεία TypeScript:** `39` αρχεία (`7,382` γραμμές κώδικα)
+- **Τελευταίο Build:** `2026-12-15 19:37 UTC`
+- **Μέγεθος Bundle:** **277.32 KB** / 2048 KB (13.5% του ορίου Screeps)
+- **Αρχεία TypeScript:** `39` αρχεία (`7,386` γραμμές κώδικα)
 <!-- STATS_END -->
 
 > 📝 Σημειώσεις & Σκέψεις (Scratchpad)
 -Εγκατάσταση Private server σε container για τη δοκιμή της κλάσσης. Έχουν γίνει τεράστιες αλλαγές στο κώδικα και του Logistic. ΜΕγαλύτερη αλλαγή η αλλαγή που έγινε σε typescript.
--ελεγχος για τον πλήρη έλεγχο.
+
 
 
 
@@ -66,6 +66,7 @@
 
 ## 🕒 Πρόσφατες Αλλαγές (Auto-generated)
 <!-- GIT_LOG_START -->
+- `fdbc1e2` (2026-12-15) — start live test,fix small on code
 - `e8602d4` (2026-12-15) — Completion of changes in manager.logistic and hauler. Operational testing is now required. Progress.md has been updated.
 - `3ae6aca` (2026-12-14) — WIP, change comments on populationManager
 - `2427df7` (2026-12-14) — WIP, Prioritize logistics needs by stored priority
@@ -75,7 +76,6 @@
 - `452b05c` (2026-12-12) — Prepare prioritized hauler task selection
 - `4f7822f` (2026-12-11) — Update manager.logistics.ts
 - `18cb48e` (2026-12-10) — Update manager.logistics.ts
-- `52c2a91` (2026-12-10) — Update construction.visualizer.ts
 <!-- GIT_LOG_END -->
 
 ## 📌 Εκκρεμότητες Κώδικα (TODO / FIXME)
@@ -85,7 +85,7 @@
 - [ ] `STUB` `findCriticalPath()` — εκκρεμεί υλοποίηση (`src/construction/manager.construction.ts:291`)
 - [ ] `TODO` ΝΑ εξεταστεί αν πρέπει η πηγή να έχει ποτέ σχέση με το target. (`src/logistic/manager.logistics.ts:160`)
 - [ ] `TODO` find the nearest metropolisTo send scount (`src/manager.expansion.ts:192`)
-- [ ] `TODO` Να ενημερώνει για την κατάσταση (`src/military/defence/manager.defense.ts:236`)
+- [ ] `TODO` Να ενημερώνει για την κατάσταση (`src/military/defence/manager.defense.ts:240`)
 - [ ] `STUB` `run()` — εκκρεμεί υλοποίηση (`src/role/role.base.ts:32`)
 - [ ] `TODO` εφόσον δε βρει task τότε να πηγαίνει εκτός δρόμου ώστε να μην ενοχλεί. (`src/role/role.Hauler.ts:31`)
 - [ ] `TODO` μήπως να κοιτάμε αν υπάρχει πηγή γύρω μας την ώρα που περπατάμε; (`src/role/role.Hauler.ts:75`)

@@ -3,22 +3,32 @@
 ## 📊 Στατιστικά Project (Auto-generated)
 <!-- STATS_START -->
 - **Branch:** `8-refactor-logistics-manager---transition-to-event-driven-task-queue-performance-optimization`
-- **Τελευταίο Build:** `2026-12-15 19:37 UTC`
-- **Μέγεθος Bundle:** **277.32 KB** / 2048 KB (13.5% του ορίου Screeps)
-- **Αρχεία TypeScript:** `39` αρχεία (`7,386` γραμμές κώδικα)
+- **Τελευταίο Build:** `2026-12-22 20:02 UTC`
+- **Μέγεθος Bundle:** **277.48 KB** / 2048 KB (13.5% του ορίου Screeps)
+- **Αρχεία TypeScript:** `39` αρχεία (`7,390` γραμμές κώδικα)
 <!-- STATS_END -->
 
 > 📝 Σημειώσεις & Σκέψεις (Scratchpad)
 -Εγκατάσταση Private server σε container για τη δοκιμή της κλάσσης. Έχουν γίνει τεράστιες αλλαγές στο κώδικα και του Logistic. ΜΕγαλύτερη αλλαγή η αλλαγή που έγινε σε typescript.
 
-
-
-
-## 🎯 Τρέχουσα Εστίαση: `logisticManager` (`src/managers/manager.logistics.ts`)
 ## 🎯 Τρέχουσα Εστίαση: Δοκιμή & Ενεργοποίηση `logisticManager`
 - [ ] **Live Testing & Verification:** Έλεγχος της ροής pickup → multi-drop delivery → reservation release μέσω `showRoomInfo()` σε πραγματικό δωμάτιο.
-- [ ] **Packet Execution (`info[roomName].packets`):** Υλοποίηση επεξεργασίας της ουράς `packets` για μεταφορές πόρων μεταξύ storage, terminal και factory.
- 
+	-[] Παρατηρείται πως δε χτίζει. Ενώ έχει τι να χτίσει, δεν ξεκινάει τη διαδικασία του χτισίματος. Είναι rcl level 2 και δε προσπαθεί να χτίσει και ας έχει την δυνατότητα να χτίσει 5 extension.
+  -[ ] Ενώ Memory.debug.constuction =true δεν εμφανίζεται τίποτα στην οθόνη. Το status λειτουργεί κανονικά.
+  - [ ] σε rcl Level 2 έχουμε [PopulationManager] limits 
+{
+  "creeps": {
+    "simpleHarvester": 2,
+    "staticHarvester": 2
+  },
+  "parts": {
+    "hauler": 0,
+    "upgrader": 17,
+    "builder": 0
+  },
+  "isRecovery": false
+  Δεν υπάρχονυν κτίρια.
+
 
 
 ## ✅ Ολοκληρωμένα & Σταθερά (Stable)
@@ -66,6 +76,7 @@
 
 ## 🕒 Πρόσφατες Αλλαγές (Auto-generated)
 <!-- GIT_LOG_START -->
+- `297f759` (2026-12-17) — Guard tower target selection when no repairs are needed
 - `fdbc1e2` (2026-12-15) — start live test,fix small on code
 - `e8602d4` (2026-12-15) — Completion of changes in manager.logistic and hauler. Operational testing is now required. Progress.md has been updated.
 - `3ae6aca` (2026-12-14) — WIP, change comments on populationManager
@@ -75,7 +86,6 @@
 - `4587eda` (2026-12-13) — Prioritize logistics sources and targets
 - `452b05c` (2026-12-12) — Prepare prioritized hauler task selection
 - `4f7822f` (2026-12-11) — Update manager.logistics.ts
-- `18cb48e` (2026-12-10) — Update manager.logistics.ts
 <!-- GIT_LOG_END -->
 
 ## 📌 Εκκρεμότητες Κώδικα (TODO / FIXME)

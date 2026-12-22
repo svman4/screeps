@@ -593,12 +593,14 @@ export class logisticManager {
             }
         }
         const extensions: AnyStoreStructure[] = cache.groupedStructures[STRUCTURE_EXTENSION] as AnyStoreStructure[];
-        for (const target of extensions) {
-            const havingEnergy = target.store.getUsedCapacity(RESOURCE_ENERGY);
-            if (havingEnergy < LOGISTIC.TARGET_FULL_PREFERENCES.EXTENSION[roomRCL]) {
-                this.setDeliveryNeed(roomName, target.id, RESOURCE_ENERGY, EXTENSION_ENERGY_CAPACITY[roomRCL] - havingEnergy, LOGISTIC.TARGETS_PRIORITIES.STRUCTURE_EXTENSION);
-            } else {
-                this.setDeliveryNeed(roomName, target.id, RESOURCE_ENERGY, 0, LOGISTIC.TARGETS_PRIORITIES.STRUCTURE_EXTENSION);
+        if (extensions && extensions.length > 0) {
+            for (const target of extensions) {
+                const havingEnergy = target.store.getUsedCapacity(RESOURCE_ENERGY);
+                if (havingEnergy < LOGISTIC.TARGET_FULL_PREFERENCES.EXTENSION[roomRCL]) {
+                    this.setDeliveryNeed(roomName, target.id, RESOURCE_ENERGY, EXTENSION_ENERGY_CAPACITY[roomRCL] - havingEnergy, LOGISTIC.TARGETS_PRIORITIES.STRUCTURE_EXTENSION);
+                } else {
+                    this.setDeliveryNeed(roomName, target.id, RESOURCE_ENERGY, 0, LOGISTIC.TARGETS_PRIORITIES.STRUCTURE_EXTENSION);
+                }
             }
         }
 
@@ -612,12 +614,14 @@ export class logisticManager {
             }
         }
         const towers: AnyStoreStructure[] = cache.groupedStructures[STRUCTURE_TOWER] as AnyStoreStructure[];
-        for (const tower of towers) {
-            const havingEnergy = tower.store.getUsedCapacity(RESOURCE_ENERGY);
-            if (havingEnergy < LOGISTIC.TARGET_FULL_PREFERENCES.TOWER) {
-                this.setDeliveryNeed(roomName, tower.id, RESOURCE_ENERGY, TOWER_CAPACITY - havingEnergy, LOGISTIC.TARGETS_PRIORITIES.STRUCTURE_TOWER);
-            } else {
-                this.setDeliveryNeed(roomName, tower.id, RESOURCE_ENERGY, 0, LOGISTIC.TARGETS_PRIORITIES.STRUCTURE_TOWER);
+        if (towers) {
+            for (const tower of towers) {
+                const havingEnergy = tower.store.getUsedCapacity(RESOURCE_ENERGY);
+                if (havingEnergy < LOGISTIC.TARGET_FULL_PREFERENCES.TOWER) {
+                    this.setDeliveryNeed(roomName, tower.id, RESOURCE_ENERGY, TOWER_CAPACITY - havingEnergy, LOGISTIC.TARGETS_PRIORITIES.STRUCTURE_TOWER);
+                } else {
+                    this.setDeliveryNeed(roomName, tower.id, RESOURCE_ENERGY, 0, LOGISTIC.TARGETS_PRIORITIES.STRUCTURE_TOWER);
+                }
             }
         }
         const storage = Room.storage;

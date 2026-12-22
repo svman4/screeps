@@ -22,6 +22,9 @@
 - [ ] **Packet Execution:** Επεξεργασία της ουράς `info[roomName].packets` για μεταφορές storage/terminal/factory.
 - [ ] **Multi-Resource Logistics:** Επέκταση πέρα από `RESOURCE_ENERGY` (minerals, compounds) στα `updateTasks` και `getNewTask`.
 - [ ] **find preferred spawn.** Αναζήτηση του καλύτερου spawn. Το πρώτο spawn μπαίνει όσο γίνεται πιο κοντά στις πηγές, αλλά στην εξέλιξη του παιχνιδιού, ίσως ήταν καλύτερη η χρήση του κοντινότερου στο storage.
+- [ ] **load balance on source** Οι simpleHarvest κυρίως στο early game πηγαίνουν όλοι στο κοντινότερο source. Να δημιουργηθεί έλεγχος ώστε να μοιράζονται μεταξύ των πηγών.
+	-Μήπως θα έπρεπε αυτό να γίνει σε όλα τα creeps Και όχι μόνο στο simpleHarvester.
+- [ ] **Send error via email** Δημιουργούνται σφάλματα κατά την εκτελέση που δε φαίνονται αν δεν είναι ανοιχτό το screen και η console. Να γίνει έλεγχος ώστε να στέλνονται με email ανά κάποιο χρονικό διάστημα.
 - [ ] **Market Energy Selling — Καθαρή απόδοση (`netYield`) με κόστος απόστασης (`transactionCost`):**
   - **Στόχος:** Στη `searchAndSellEnergy(roomName, sellAmount, minPrice)`, να επιλέγεται το buy order με βάση την πραγματική απόδοση ανά μονάδα ενέργειας που φεύγει από το terminal (πώληση + κόστος μεταφοράς), αντί για το απλό `amountToSell * order.price`.
   - **Τύπος υπολογισμού:**

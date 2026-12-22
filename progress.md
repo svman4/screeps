@@ -21,8 +21,18 @@
 ## 📋 Επόμενα Βήματα (Backlog)
 - [ ] **Packet Execution:** Επεξεργασία της ουράς `info[roomName].packets` για μεταφορές storage/terminal/factory.
 - [ ] **Multi-Resource Logistics:** Επέκταση πέρα από `RESOURCE_ENERGY` (minerals, compounds) στα `updateTasks` και `getNewTask`.
-  [ ] **find preferred spawn.** Αναζήτηση του καλύτερου spawn. Το πρώτο spawn μπαίνει όσο γίνεται πιο κοντά στις πηγές, αλλά στην εξέλιξη του παιχνιδιού, ίσως ήταν καλύτερη η χρήση του κοντινότερου στο storage.
-
+- [ ] **find preferred spawn.** Αναζήτηση του καλύτερου spawn. Το πρώτο spawn μπαίνει όσο γίνεται πιο κοντά στις πηγές, αλλά στην εξέλιξη του παιχνιδιού, ίσως ήταν καλύτερη η χρήση του κοντινότερου στο storage.
+- [ ] **Market Energy Selling — Καθαρή απόδοση (`netYield`) με κόστος απόστασης (`transactionCost`):**
+  - **Στόχος:** Στη `searchAndSellEnergy(roomName, sellAmount, minPrice)`, να επιλέγεται το buy order με βάση την πραγματική απόδοση ανά μονάδα ενέργειας που φεύγει από το terminal (πώληση + κόστος μεταφοράς), αντί για το απλό `amountToSell * order.price`.
+  - **Τύπος υπολογισμού:**
+    - `totalEnergyUsed = amountToSell + transactionCost` (όπου `transactionCost = Game.market.calcTransactionCost(amountToSell, roomName, order.roomName)`)
+    - `netYield = (amountToSell * order.price) / totalEnergyUsed` (credits / energy)
+  - **Κριτήριο επιλογής:** Διατήρηση του `bestOrder` με το μεγαλύτερο `netYield` (όσο `netYield > maxYield`), και έλεγχος `terminal.store.getUsedCapacity(RESOURCE_ENERGY) >= totalEnergyUsed`.
+  - **Προαιρετική βελτίωση φίλτρου:** Έλεγχος του `minPrice` πάνω στο `netYield` αντί για το ονομαστικό `order.price`, ώστε να αποφεύγονται ασύμφορες μακρινές πωλήσεις.
+  - **Αναλυτικό email (`Game.notify`):** Να εμφανίζει:
+    - `Game.time`, `roomName` → `order.roomName`, `order.owner?.username`, `order.id`
+    - Ποσότητα που πουλήθηκε, `transactionCost` (units και `%` επί της πώλησης), συνολική ενέργεια που δεσμεύτηκε, υπόλοιπο terminal
+    - Ονομαστική τιμή, πραγματική απόδοση (`netYield`), έσοδα συναλλαγής (`Δ Credits`), τελικά credits και υπόλοιπο buy order.
 ## 🧠 Αρχιτεκτονικές Σημειώσεις
 - Η κλάσση src\logistic\manager.logistics.ts αφορά μόνο την μεταφορά της ενέργειας μεταξύ του κάθε δωματίου. Σε κάνενα σημείο της δεν μεταφέρεται άλλο Resource.
 

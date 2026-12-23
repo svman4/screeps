@@ -32,6 +32,8 @@
  - [ ] Στο early game στην NoContainerEra δημιουργούνται staticHarvester.
  - [ ] O upgrader θα πρέπει να κοιτάει πρώτα το controllerLink,controllerContainer, και μετά τα υπόλοιπα
  - [ ] Δημιουργούνται scout Που δε κινούνται.κάθονται έξω από το spawn.
+ - [ ] Στο population manager να υπολογίζονται στα ενεργά work η carrier parts και τα creep Που κάνουν spawn αυτή τη στιγμή.
+ ΥΠάρχει bug Και όταν ο hauler πεθάνει πριν δημιουργηθεί ο άλλος(που γίνεται spawn την ίδια ώρα) τότε το δωμάτιο μεταβαίνει σε emergency επειδή δεν υπάρχουν carrier part. Αυτό φαίνεται κυρίως σε μεγάλα level που ο hauler είναι ένας.
 
 
 ## ✅ Ολοκληρωμένα & Σταθερά (Stable)

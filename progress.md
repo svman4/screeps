@@ -3,7 +3,7 @@
 ## 📊 Στατιστικά Project (Auto-generated)
 <!-- STATS_START -->
 - **Branch:** `8-refactor-logistics-manager---transition-to-event-driven-task-queue-performance-optimization`
-- **Τελευταίο Build:** `2026-12-23 08:51 UTC`
+- **Τελευταίο Build:** `2026-12-23 11:59 UTC`
 - **Μέγεθος Bundle:** **277.55 KB** / 2048 KB (13.6% του ορίου Screeps)
 - **Αρχεία TypeScript:** `39` αρχεία (`7,391` γραμμές κώδικα)
 <!-- STATS_END -->
@@ -79,6 +79,7 @@
 
 ## 🕒 Πρόσφατες Αλλαγές (Auto-generated)
 <!-- GIT_LOG_START -->
+- `0a66dad` (2026-12-23) — WIP, Adjust no-container role limits
 - `42e5d5b` (2026-12-22) — Guard logistics targets when structures are absent
 - `297f759` (2026-12-17) — Guard tower target selection when no repairs are needed
 - `fdbc1e2` (2026-12-15) — start live test,fix small on code
@@ -88,7 +89,6 @@
 - `d412a18` (2026-12-14) — Fix npm automation with progress.md
 - `e04aa33` (2026-12-14) — Add automated project progress report
 - `4587eda` (2026-12-13) — Prioritize logistics sources and targets
-- `452b05c` (2026-12-12) — Prepare prioritized hauler task selection
 <!-- GIT_LOG_END -->
 
 ## 📌 Εκκρεμότητες Κώδικα (TODO / FIXME)

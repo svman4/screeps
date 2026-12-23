@@ -36,6 +36,7 @@
     - `Game.time`, `roomName` → `order.roomName`, `order.owner?.username`, `order.id`
     - Ποσότητα που πουλήθηκε, `transactionCost` (units και `%` επί της πώλησης), συνολική ενέργεια που δεσμεύτηκε, υπόλοιπο terminal
     - Ονομαστική τιμή, πραγματική απόδοση (`netYield`), έσοδα συναλλαγής (`Δ Credits`), τελικά credits και υπόλοιπο buy order.
+- [ ] Ο updater να αδειάζει πρωτα το controllerLink, μετά το controllerContainer και μετά να προχωράει.
 ## 🧠 Αρχιτεκτονικές Σημειώσεις
 - Η κλάσση src\logistic\manager.logistics.ts αφορά μόνο την μεταφορά της ενέργειας μεταξύ του κάθε δωματίου. Σε κάνενα σημείο της δεν μεταφέρεται άλλο Resource.
 

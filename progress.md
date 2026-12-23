@@ -3,9 +3,9 @@
 ## 📊 Στατιστικά Project (Auto-generated)
 <!-- STATS_START -->
 - **Branch:** `8-refactor-logistics-manager---transition-to-event-driven-task-queue-performance-optimization`
-- **Τελευταίο Build:** `2026-12-22 20:02 UTC`
-- **Μέγεθος Bundle:** **277.48 KB** / 2048 KB (13.5% του ορίου Screeps)
-- **Αρχεία TypeScript:** `39` αρχεία (`7,390` γραμμές κώδικα)
+- **Τελευταίο Build:** `2026-12-23 08:51 UTC`
+- **Μέγεθος Bundle:** **277.55 KB** / 2048 KB (13.6% του ορίου Screeps)
+- **Αρχεία TypeScript:** `39` αρχεία (`7,391` γραμμές κώδικα)
 <!-- STATS_END -->
 
 > 📝 Σημειώσεις & Σκέψεις (Scratchpad)
@@ -28,7 +28,10 @@
   },
   "isRecovery": false
   Δεν υπάρχονυν κτίρια.
-
+ - [ ] yparxei λόγος που ο simpleHarvester δε χτιζει?
+ - [ ] Στο early game στην NoContainerEra δημιουργούνται staticHarvester.
+ - [ ] O upgrader θα πρέπει να κοιτάει πρώτα το controllerLink,controllerContainer, και μετά τα υπόλοιπα
+ - [ ] Δημιουργούνται scout Που δε κινούνται.κάθονται έξω από το spawn.
 
 
 ## ✅ Ολοκληρωμένα & Σταθερά (Stable)
@@ -76,6 +79,7 @@
 
 ## 🕒 Πρόσφατες Αλλαγές (Auto-generated)
 <!-- GIT_LOG_START -->
+- `42e5d5b` (2026-12-22) — Guard logistics targets when structures are absent
 - `297f759` (2026-12-17) — Guard tower target selection when no repairs are needed
 - `fdbc1e2` (2026-12-15) — start live test,fix small on code
 - `e8602d4` (2026-12-15) — Completion of changes in manager.logistic and hauler. Operational testing is now required. Progress.md has been updated.
@@ -85,7 +89,6 @@
 - `e04aa33` (2026-12-14) — Add automated project progress report
 - `4587eda` (2026-12-13) — Prioritize logistics sources and targets
 - `452b05c` (2026-12-12) — Prepare prioritized hauler task selection
-- `4f7822f` (2026-12-11) — Update manager.logistics.ts
 <!-- GIT_LOG_END -->
 
 ## 📌 Εκκρεμότητες Κώδικα (TODO / FIXME)
@@ -104,4 +107,5 @@
 - [ ] `TODO` να υπολογίζει πόσα Works Parts μπορούμε να χρησιμοποιήσουμε βάσει του room.memory.energyNetFlow Και να δούμε τι θα κάνουμε όταν δεν υπάρχει. (`src/spawn/spawn.populationManager.ts:171`)
 - [ ] `TODO` Να υπολογίζει την ανάγκη για συντήρηση του δωματίου. ROADS, RAMPART Κτλ. (`src/spawn/spawn.populationManager.ts:177`)
 - [ ] `TODO` ΝΑ υπολογίζει την ανάγκη για αναβάθμιση των τοιχών (CONSTRUCTED WALL) (`src/spawn/spawn.populationManager.ts:178`)
+- [ ] `TODO` τι είναι το 6? (`src/spawn/spawn.populationManager.ts:329`)
 <!-- TODO_END -->

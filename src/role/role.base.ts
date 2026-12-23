@@ -319,6 +319,7 @@ abstract class BaseRole implements ICreepRole {
 
         if (targets.length > 0) {
             const target: (ConstructionSite | null) = this.creep.pos.findClosestByRange(targets);
+            this.creep.say("bulid");
             if (target) {
                 if (this.creep.pos.inRangeTo(target, 3)) {
                     this.creep.build(target);

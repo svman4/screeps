@@ -326,18 +326,18 @@ export class PopulationManager {
     private _getNoContainerLimits(context: IContext): IPopulationLimits {
         let limits: IPopulationLimits = {
             creeps: {
-                [ROLES.SIMPLE_HARVESTER]: context.sources.length,
-                [ROLES.STATIC_HARVESTER]: context.sources.length * POPULATION_MODULE_CONFIG.STATIC_HARVESTERS_PER_SOURCE
+                [ROLES.SIMPLE_HARVESTER]: context.sources.length * 6, //TODO τι είναι το 6?
+                [ROLES.STATIC_HARVESTER]: 0//context.sources.length * POPULATION_MODULE_CONFIG.STATIC_HARVESTERS_PER_SOURCE
             }
             ,
             parts: {
                 [ROLES.HAULER]: 0,
-                [ROLES.UPGRADER]: 0,
+                [ROLES.UPGRADER]: 1,
                 [ROLES.BUILDER]: 0
             },
             isRecovery: false
         };
-        this._distributeWorkQuotas(context, limits);
+        //this._distributeWorkQuotas(context, limits);
         return limits;
     } // end of _getNoContainerLimits
 

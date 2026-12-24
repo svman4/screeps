@@ -189,19 +189,21 @@ class ConstructionManager {
         if (!room.memory) {
             return;
         }
-        if (room.controller || room.controller.my) {
+
+        if (!room.controller || !room.controller.my) {
+            // Αν το room δεν είναι δικό μου ή δεν έχει controller τότε δε χτίζουμε.
             return;
         }
         this.roomName = roomName;
-        constructionFSM.run(this, "earlyEra", Memory.
-            rooms[room.name]);
+
+        debugConsole.debugText("Construction", "check for " + roomName);
+        constructionFSM.runWithMemory(this, "earlyEra", room, MEMORY_KEYS.ROOT);
         if (this.visualizer)
             this.drawVisuals(room);
         if (Game.time % CONSTRUCTION_CONSTANT.SCAN_INTERVALS.UPDATE_BUILT_CACHE === 0) {
             this.updateBuiltCache(room);
         }
 
-        this.drawVisuals(room);
     }
 
     updateBuiltCache(room: Room): void {
@@ -367,6 +369,7 @@ class ConstructionManager {
             return;
         }
         const blueprint = this.info[room.name][MEMORY_KEYS.BLUE_PRINT] as BlueprintStructure[];
+        debugConsole.debugObject("Construction visuals", "blueprint", blueprint);
         if (!blueprint) {
             return;
         }

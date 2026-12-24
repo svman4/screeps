@@ -5,6 +5,7 @@ import { EXPANSION, ROLES, POPULATION_GLOBAL_CONFIG } from "@/constants";
 import { RoomCacheData, World } from "@/utils/utils.RoomCache";
 import { MEMORY_KEYS as CONSTRUCTION_MEMORY_KEYS } from "@/construction/manager.construction";
 import { ITask } from "@/logistic/manager.logistics";
+import { FSMMemory } from "./utils/utils.fsm";
 declare global {
     interface Memory {
         expansionCheckTime?: number;
@@ -33,9 +34,10 @@ declare global {
         cache?: RoomCacheData;
         lastEnergyStore?: number;
         energyNetFlow?: number;
-        [CONSTRUCTION_MEMORY_KEYS.ROOT]: string;
+        [CONSTRUCTION_MEMORY_KEYS.ROOT]: {};
         wallLimit?: number;
         enemyInfo?: EnemyInfo;
+        fsmState?: FSMMemory;
 
         [POPULATION_GLOBAL_CONFIG.MEMORY_KEY]?: IPopulationLimits,
     }
@@ -90,6 +92,7 @@ declare global {
         creeps: RoleNumberMap;
         parts: RoleNumberMap;
         isRecovery: boolean;
+        fssState?: string;
     }
 
     interface BestSellOrder extends Order {

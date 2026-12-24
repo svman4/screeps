@@ -3,40 +3,55 @@
 ## 📊 Στατιστικά Project (Auto-generated)
 <!-- STATS_START -->
 - **Branch:** `8-refactor-logistics-manager---transition-to-event-driven-task-queue-performance-optimization`
-- **Τελευταίο Build:** `2026-12-23 11:59 UTC`
-- **Μέγεθος Bundle:** **277.55 KB** / 2048 KB (13.6% του ορίου Screeps)
-- **Αρχεία TypeScript:** `39` αρχεία (`7,391` γραμμές κώδικα)
+- **Τελευταίο Build:** `2026-12-24 08:47 UTC`
+- **Μέγεθος Bundle:** **78.05 KB** / 2048 KB (3.8% του ορίου Screeps)
+- **Αρχεία TypeScript:** `39` αρχεία (`7,399` γραμμές κώδικα)
 <!-- STATS_END -->
 
 > 📝 Σημειώσεις & Σκέψεις (Scratchpad)
--Εγκατάσταση Private server σε container για τη δοκιμή της κλάσσης. Έχουν γίνει τεράστιες αλλαγές στο κώδικα και του Logistic. ΜΕγαλύτερη αλλαγή η αλλαγή που έγινε σε typescript.
+- ΜΕγαλύτερη αλλαγή η αλλαγή που έγινε σε typescript.
+  <!-- ΣΧΟΛΙΟ ΕΠΙΛΥΣΗΣ: Στο bundle η FSM.transition() γράφει απευθείας `target.fsmState = nextState`, ενώ η runWithMemory() διαβάζει `memory.fsmState[key]`. Όταν τρέχουν πάνω στο ίδιο `room.memory`, το ένα module σβήνει/αλλάζει τον τύπο του πεδίου του άλλου. -->
+
 
 ## 🎯 Τρέχουσα Εστίαση: Δοκιμή & Ενεργοποίηση `logisticManager`
-- [ ] **Live Testing & Verification:** Έλεγχος της ροής pickup → multi-drop delivery → reservation release μέσω `showRoomInfo()` σε πραγματικό δωμάτιο.
-	-[] Παρατηρείται πως δε χτίζει. Ενώ έχει τι να χτίσει, δεν ξεκινάει τη διαδικασία του χτισίματος. Είναι rcl level 2 και δε προσπαθεί να χτίσει και ας έχει την δυνατότητα να χτίσει 5 extension.
-  -[ ] Ενώ Memory.debug.constuction =true δεν εμφανίζεται τίποτα στην οθόνη. Το status λειτουργεί κανονικά.
-  - [ ] σε rcl Level 2 έχουμε [PopulationManager] limits 
-{
-  "creeps": {
-    "simpleHarvester": 2,
-    "staticHarvester": 2
-  },
-  "parts": {
-    "hauler": 0,
-    "upgrader": 17,
-    "builder": 0
-  },
-  "isRecovery": false
-  Δεν υπάρχονυν κτίρια.
- - [ ] yparxei λόγος που ο simpleHarvester δε χτιζει?
- - [ ] Στο early game στην NoContainerEra δημιουργούνται staticHarvester.
- - [ ] O upgrader θα πρέπει να κοιτάει πρώτα το controllerLink,controllerContainer, και μετά τα υπόλοιπα
- - [ ] Δημιουργούνται scout Που δε κινούνται.κάθονται έξω από το spawn.
- - [ ] Στο population manager να υπολογίζονται στα ενεργά work η carrier parts και τα creep Που κάνουν spawn αυτή τη στιγμή.
- ΥΠάρχει bug Και όταν ο hauler πεθάνει πριν δημιουργηθεί ο άλλος(που γίνεται spawn την ίδια ώρα) τότε το δωμάτιο μεταβαίνει σε emergency επειδή δεν υπάρχουν carrier part. Αυτό φαίνεται κυρίως σε μεγάλα level που ο hauler είναι ένας.
 
+- [ ] **Live Testing & Verification:** Έλεγχος της ροής pickup → multi-drop delivery → reservation release μέσω `showRoomInfo()` σε πραγματικό δωμάτιο.
+  [ ] Ένα αντικείμενο μπορεί να έχει πολλά `fsmState` (π.χ. construction, population). Τώρα υποστηρίζεται ένα FSM.
+    <!-- Βήματα επίλυσης:
+         1. Αποφάσισε αν το `fsmState` θα είναι πάντα map ανά κανάλι/namespace (π.χ. `{ population, construction }`) ή αν η `FSM` θα δέχεται ρητά το `stateContainer` (memory object + key).
+         2. Συγχρόνισε ανάγνωση και μετάβαση ώστε να διαβάζουν/γράφουν στο ίδιο σημείο (ιδέα snippet: `memory.fsmState[namespace]`).
+         3. Κάνε ένα μικρό migration/guard για παλιά saves όπου `memory.fsmState` είναι string (αν δεν είναι object, reset/μετατροπή πριν το γράψιμο). -->
+  - [ ] Κάθε module γράφει `fsmState` στο `room.memory` — χρειάζεται namespacing ανά module (μπλοκάρει το `constructionManager`).
+    <!-- Βήματα επίλυσης:
+         1. Πέρνα σταθερό namespace ανά manager (π.χ. `'population'`, `'construction'`) σε όλες τις κλήσεις `runWithMemory` και `transition`.
+         2. Απέφυγε το `room.memory` ως κοινό κάδο καταστάσεων αν δεν χρειάζεται persist μετά από reset· εναλλακτικά κράτα το namespace αυστηρά απομονωμένο.
+         3. Επιβεβαίωσε στα logs ότι το `PopulationManager` δεν «κλειδώνει» ή αλλάζει την κατάσταση που περιμένει το `ConstructionManager`. -->
+  - [ ] Στο RCL 2 δεν ξεκινά χτίσιμο παρότι υπάρχουν 5 διαθέσιμα extensions.
+    <!-- Βήματα επίλυσης:
+         1. Έλεγξε πρώτα αν το `constructionManager` φτάνει όντως στο `basicEra` / `processConstruction()` μετά τη διόρθωση του `fsmState`.
+         2. Αν ναι, έλεγξε ξεχωριστά το όριο `MAX_CONSTRUCTION_SITE` και το φιλτράρισμα `isConstructed` / RCL mapping. -->
+  - [ ] Με `Memory.debug.construction = true` δεν φαίνεται κάτι στην οθόνη (πιθανή παρενέργεια του `fsmState`).
+    <!-- Βήματα επίλυσης:
+         1. Επαλήθευσε αν η `drawVisuals()` εκτελείται μετά τη διόρθωση του `fsmState`.
+         2. Έλεγξε αν το πρόβλημα είναι ανεξάρτητο από την FSM (στο `main.js` φαίνεται αναντιστοιχία στα κλειδιά `blueprint` / `builtStructures` και στο `Memory.rooms[room].construction`). -->
+  
+  - [ ] Στο RCL 2 δεν ξεκινά χτίσιμο παρότι υπάρχουν 5 διαθέσιμα extensions.
+  - [ ] Με `Memory.debug.construction = true` δεν φαίνεται κάτι στην οθόνη (πιθανή παρενέργεια του `fsmState`).
+- [ ] Δημιουργούνται scouts που δεν κινούνται και μένουν έξω από το spawn.
+  <!-- ΣΧΟΛΙΟ ΕΠΙΛΥΣΗΣ:
+       Στο `main.js`, η `Scout.run()` βασίζεται στη `travelToTargetRoom()`:
+       - Αν το `targetRoom` λείπει ή είναι ίδιο με το τρέχον room, η `travelToTargetRoom()` επιστρέφει `false` και ο scout αυτοκτονεί αμέσως αφού ενημερώσει το intel.
+       - Επίσης, στη `delegateVisionTasks()` η `sendScout(e)` καλείται χωρίς `homeRoom`, οπότε δεν κάνει enqueue, ενώ αν μπει από `_checkNeighborsFrom()` περνάει `targetRoom` στο queue.
+       - Τέλος, η `smartMove` πηγαίνει προς `(25, 25)` του `targetRoom` με `range: 20`· αν το κέντρο του γειτονικού δωματίου είναι wall/κλειστό ή το `CostMatrix` μπλοκάρει, μπορεί να κολλήσει. -->
+  <!-- Βήματα επίλυσης:
+       1. Έλεγξε στο Memory ενός κολλημένου scout τι τιμές έχουν τα `homeRoom`, `targetRoom` και `_stuckCount` / `_lastPos` για να δεις αν δεν έχει στόχο ή αν κολλάει στο pathfinding.
+       2. Στη `SpawnManager.addRoleToQueue()` / `processQueue()` και στη `ExpansionManager.sendScout()`, επιβεβαίωσε ότι το `targetRoom` είναι πάντα υπαρκτό, διαφορετικό από το `homeRoom` και περνιέται ρητά στο `memory` του scout.
+       3. Στη `delegateVisionTasks()`, δώσε `homeRoom` στη `sendScout(roomName, homeRoom)` (π.χ. το κοντινότερο metropolis, όπως λέει και το TODO στο `manager.expansion.ts:192`).
+       4. Στη `Scout.run()`, πρόσθεσε guard αν λείπει το `targetRoom` ώστε να μην κάνει τυφλό `suicide()` ή να μην μένει idle χωρίς log (snippet ιδέα: logάρισμα `name + homeRoom + targetRoom` πριν το `travelToTargetRoom()`).
+       5. Αν ο scout έχει σωστό `targetRoom` αλλά δεν κινείται, έλεγξε τη `smartMove` προς διασυνοριακό στόχο (π.χ. `range` / `maxRooms` / `maxOps` στο `PathFinder.search` ή fallback σε `moveTo`). -->
 
 ## ✅ Ολοκληρωμένα & Σταθερά (Stable)
+- [x] Στο early game στην NoContainerEra δημιουργούνται staticHarvester. Έγινε διόρθωση των limits για την NoContainerEra
 - [x] **Data Structures (`manager.logistics.ts`):** Interfaces `ITask`, `ITaskTarget`, `IPacket`, `IDeliveryTargetNeed`, `IPickupSourceAvailability`.
 - [x] **Reservation Accounting:** Μέθοδοι `set/getUnassigned/reserve/release` για `expectedIncoming` και `expectedOutgoing`.
 - [x] **Resource Discovery (`updateEnergyTasks`):** Ανίχνευση πηγών (`sourceContainers`, `storageLink`, `ruins`, `droppedEnergy`) και βασικών στόχων (`spawn`, `extension`, `controllerContainer`) μέσω `roomCache`.
@@ -81,6 +96,8 @@
 
 ## 🕒 Πρόσφατες Αλλαγές (Auto-generated)
 <!-- GIT_LOG_START -->
+- `34b4cb8` (2026-12-23) — WIP, update progress.md
+- `3931cb6` (2026-12-23) — WIP, Reduce no-container role limits
 - `0a66dad` (2026-12-23) — WIP, Adjust no-container role limits
 - `42e5d5b` (2026-12-22) — Guard logistics targets when structures are absent
 - `297f759` (2026-12-17) — Guard tower target selection when no repairs are needed
@@ -89,15 +106,13 @@
 - `3ae6aca` (2026-12-14) — WIP, change comments on populationManager
 - `2427df7` (2026-12-14) — WIP, Prioritize logistics needs by stored priority
 - `d412a18` (2026-12-14) — Fix npm automation with progress.md
-- `e04aa33` (2026-12-14) — Add automated project progress report
-- `4587eda` (2026-12-13) — Prioritize logistics sources and targets
 <!-- GIT_LOG_END -->
 
 ## 📌 Εκκρεμότητες Κώδικα (TODO / FIXME)
 <!-- TODO_START -->
 - [ ] `STUB` `loadRawData()` — εκκρεμεί υλοποίηση (`src/construction/construction.layout.BaseLayout.ts:89`)
 - [ ] `TODO` αν είναι σε swamp χτίσιμο σε rcl=3, αλλιώς RCL=4. (`src/construction/construction.layout.Scorer.ts:165`)
-- [ ] `STUB` `findCriticalPath()` — εκκρεμεί υλοποίηση (`src/construction/manager.construction.ts:291`)
+- [ ] `STUB` `findCriticalPath()` — εκκρεμεί υλοποίηση (`src/construction/manager.construction.ts:293`)
 - [ ] `TODO` ΝΑ εξεταστεί αν πρέπει η πηγή να έχει ποτέ σχέση με το target. (`src/logistic/manager.logistics.ts:160`)
 - [ ] `TODO` find the nearest metropolisTo send scount (`src/manager.expansion.ts:192`)
 - [ ] `TODO` Να ενημερώνει για την κατάσταση (`src/military/defence/manager.defense.ts:240`)

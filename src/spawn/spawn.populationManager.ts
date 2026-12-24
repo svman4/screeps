@@ -381,13 +381,13 @@ export class PopulationManager {
                 [ROLES.SIMPLE_HARVESTER]: 4,
                 [ROLES.STATIC_HARVESTER]: 0
             },
-            [POPULATION_GLOBAL_CONFIG.MEMORY_KEY_PARTS]: {
+            parts: {
                 [ROLES.HAULER]: 5,
                 [ROLES.UPGRADER]: 1,
                 [ROLES.BUILDER]: 0
             },
             isRecovery: true,
-            parts: undefined,
+
         };
     } // end of _getRecoveryLimits
 
@@ -402,8 +402,7 @@ export class PopulationManager {
         this.room = room;
         //this._trackDynamicEnergyFlow(room);
 
-        const limits: IPopulationLimits = populationManagerStates.run(this, "earlyGameEra", Memory.
-            rooms[roomName]) as IPopulationLimits;
+        const limits: IPopulationLimits = populationManagerStates.runWithMemory(this, "earlyGameEra", room, "PopulationManager") as IPopulationLimits;
 
         Memory.rooms[roomName][POPULATION_GLOBAL_CONFIG.MEMORY_KEY] = limits;
 

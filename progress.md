@@ -39,6 +39,13 @@
 - [ ] Ο updater να αδειάζει πρωτα το controllerLink, μετά το controllerContainer και μετά να προχωράει.
  - [ ] Στο population manager να υπολογίζονται στα ενεργά work η carrier parts και τα creep Που κάνουν spawn αυτή τη στιγμή.
  ΥΠάρχει bug Και όταν ο hauler πεθάνει πριν δημιουργηθεί ο άλλος(που γίνεται spawn την ίδια ώρα) τότε το δωμάτιο μεταβαίνει σε emergency επειδή δεν υπάρχουν carrier part. Αυτό φαίνεται κυρίως σε μεγάλα level που ο hauler είναι ένας.
+- [ ] **Terminal Nodes Integration (Connectivity, Routing & Siege Awareness):**
+  - **Connectivity Guard:** Έλεγχος `Game.map.hasTerminalConnection(fromRoom, toRoom)` πριν από `terminal.send()` / `market.deal()` και πριν την επιλογή buy orders στο `searchAndSellEnergy()`.
+  - **Fallback & Queue Handling:** Όταν η διαδρομή είναι κομμένη, να μην αποτυγχάνει σιωπηλά η ουρά `packets`· να γίνεται hold/reroute ή τοπική κατανομή πόρων.
+  - **Topology Cache / Intel:** Cache ανά tick (ή TTL) για συνδεσιμότητα γειτονικών/στρατηγικών δωματίων και καταγραφή bottlenecks/αποκλεισμών.
+  - **Defense / Disruption Hooks:** Σύνδεση με `defense` / `expansion` για αναγνώριση κομμένων supply lines (π.χ. από raiders/εχθρούς) και προτεραιοποίηση καθαρισμού/επιτήρησης κόμβων όπου συμφέρει.
+
+ 
 ## 🧠 Αρχιτεκτονικές Σημειώσεις
 - Η κλάσση src\logistic\manager.logistics.ts αφορά μόνο την μεταφορά της ενέργειας μεταξύ του κάθε δωματίου. Σε κάνενα σημείο της δεν μεταφέρεται άλλο Resource.
 

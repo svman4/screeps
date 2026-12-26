@@ -7,6 +7,7 @@ export type StatesMap = Record<string, StateFunction>;
 // Minimal interface για τη μνήμη
 export interface FSMMemory {
     fsmState?: string;
+
     [key: string]: any;
 }
 
@@ -21,12 +22,9 @@ export interface FSMContext {
 export class FSM {
     public states: StatesMap;
     constructor(states: StatesMap) {
+
         this.states = states;
     } // end of constructor
-    runWithMemory(context: FSMContext, defaultState: string = 'IDLE', room: Room, fsmMemoryKey: string): any {
-        const memory = room.memory.fsmState[fsmMemoryKey];
-        return this.run(context, defaultState, memory);
-    }
     run(context: FSMContext, defaultState: string = 'IDLE', memory: FSMMemory): any {
 
         const currentState = memory.fsmState || defaultState;

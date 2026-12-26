@@ -32,6 +32,7 @@ class Builder extends BaseRole {
         if (this.travelToHomeRoom()) return;
 
         if (this.checkYield()) return;
+
         builderStates.run(this, "COLLECTING", this.creep.memory);
 
     } //end of run

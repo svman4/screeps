@@ -197,14 +197,14 @@ class ConstructionManager {
         this.roomName = roomName;
 
         debugConsole.debugText("Construction", "check for " + roomName);
-        constructionFSM.runWithMemory(this, "earlyEra", room, MEMORY_KEYS.ROOT);
+        constructionFSM.run(this, "earlyEra", room.memory);
         if (this.visualizer)
             this.drawVisuals(room);
         if (Game.time % CONSTRUCTION_CONSTANT.SCAN_INTERVALS.UPDATE_BUILT_CACHE === 0) {
             this.updateBuiltCache(room);
         }
 
-    }
+    } // end of run(string)
 
     updateBuiltCache(room: Room): void {
         const cache: { [coords: string]: string } = {};

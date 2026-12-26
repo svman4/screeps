@@ -53,6 +53,7 @@ export interface IContext {
 }
 
 const populationManagerStates = new FSM({
+
     'earlyGameEra': function () {
         const context = this._createContext(this.room);
         //TODO να δημιουργεί μόνο simpleHarvester που να μην προσπαθούν να τραβήξουν από τυχόν container. Νομίζω καλό θα ήταν οι simpleHarvester να είναι όσα workpart χρειάζονται για να αδειάσουν οι πηγές επί δύο.Μιας και οι περισσότεροι δε θα κάνουν harvesting αλλά building ή upgrader ή θα είναι σε διαδρομοί.
@@ -402,7 +403,7 @@ export class PopulationManager {
         this.room = room;
         //this._trackDynamicEnergyFlow(room);
 
-        const limits: IPopulationLimits = populationManagerStates.runWithMemory(this, "earlyGameEra", room, "PopulationManager") as IPopulationLimits;
+        const limits: IPopulationLimits = populationManagerStates.run(this, "earlyGameEra", room.memory) as IPopulationLimits;
 
         Memory.rooms[roomName][POPULATION_GLOBAL_CONFIG.MEMORY_KEY] = limits;
 

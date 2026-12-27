@@ -186,7 +186,7 @@ class Scorer {
         //     let finalBonus = meta.bonus;
         // });
 
-        const RoadPlanner = require('./construction.roadPlanner');
+        const RoadPlanner = require('@/construction/construction.roadPlanner');
         for (const pos of roads) {
 
             // Λήψη metadata από τον RoadPlanner

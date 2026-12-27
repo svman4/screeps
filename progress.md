@@ -3,9 +3,9 @@
 ## 📊 Στατιστικά Project (Auto-generated)
 <!-- STATS_START -->
 - **Branch:** `8-refactor-logistics-manager---transition-to-event-driven-task-queue-performance-optimization`
-- **Τελευταίο Build:** `2026-12-26 17:39 UTC`
-- **Μέγεθος Bundle:** **277.69 KB** / 2048 KB (13.6% του ορίου Screeps)
-- **Αρχεία TypeScript:** `39` αρχεία (`7,397` γραμμές κώδικα)
+- **Τελευταίο Build:** `2026-12-27 15:38 UTC`
+- **Μέγεθος Bundle:** **278.83 KB** / 2048 KB (13.6% του ορίου Screeps)
+- **Αρχεία TypeScript:** `39` αρχεία (`7,405` γραμμές κώδικα)
 <!-- STATS_END -->
 
 > 📝 Σημειώσεις & Σκέψεις (Scratchpad)
@@ -16,27 +16,21 @@
 ## 🎯 Τρέχουσα Εστίαση: Δοκιμή & Ενεργοποίηση `logisticManager`
 
 - [ ] **Live Testing & Verification:** Έλεγχος της ροής pickup → multi-drop delivery → reservation release μέσω `showRoomInfo()` σε πραγματικό δωμάτιο.
-  [ ] Ένα αντικείμενο μπορεί να έχει πολλά `fsmState` (π.χ. construction, population). Τώρα υποστηρίζεται ένα FSM.
-    <!-- Βήματα επίλυσης:
-         1. Αποφάσισε αν το `fsmState` θα είναι πάντα map ανά κανάλι/namespace (π.χ. `{ population, construction }`) ή αν η `FSM` θα δέχεται ρητά το `stateContainer` (memory object + key).
-         2. Συγχρόνισε ανάγνωση και μετάβαση ώστε να διαβάζουν/γράφουν στο ίδιο σημείο (ιδέα snippet: `memory.fsmState[namespace]`).
-         3. Κάνε ένα μικρό migration/guard για παλιά saves όπου `memory.fsmState` είναι string (αν δεν είναι object, reset/μετατροπή πριν το γράψιμο). -->
-  - [ ] Κάθε module γράφει `fsmState` στο `room.memory` — χρειάζεται namespacing ανά module (μπλοκάρει το `constructionManager`).
-    <!-- Βήματα επίλυσης:
-         1. Πέρνα σταθερό namespace ανά manager (π.χ. `'population'`, `'construction'`) σε όλες τις κλήσεις `runWithMemory` και `transition`.
-         2. Απέφυγε το `room.memory` ως κοινό κάδο καταστάσεων αν δεν χρειάζεται persist μετά από reset· εναλλακτικά κράτα το namespace αυστηρά απομονωμένο.
-         3. Επιβεβαίωσε στα logs ότι το `PopulationManager` δεν «κλειδώνει» ή αλλάζει την κατάσταση που περιμένει το `ConstructionManager`. -->
+- [ ] **Crash στο `ConstructionManager.checkIfMemoryIsOk()` (`TypeError: Cannot read properties of undefined (reading 'name')`):**
+  <!-- ΣΧΟΛΙΟ ΣΦΑΛΜΑΤΟΣ:
+       Στο `constructionFSM.states.basicEra` (και `industrialEra`), καλείται `this.checkIfMemoryIsOk()` χωρίς όρισμα `room`, ενώ η μέθοδος διαβάζει `room.name` (το `earlyEra` περνάει σωστά `this.checkIfMemoryIsOk(this.room)`). -->
+  <!-- Βήματα επίλυσης:
+       1. Στο `constructionFSM.states.basicEra` και `industrialEra`, άλλαξε το `this.checkIfMemoryIsOk()` σε `this.checkIfMemoryIsOk(this.room)`.
+       2. Πρόσθεσε defensive guard στη `checkIfMemoryIsOk(room = this.room)` ώστε να μην σκάει αν κληθεί χωρίς `room` ή χωρίς `this.room`.
+       3. Μετά το fix, έλεγξε και την `initRoom()` / `processConstruction()` (στο `main.js` φαίνεται το `this.info[room.name][MEMORY_KEYS.STRUCTURES]` να κρατάει array από `getBlueprint()`, ενώ η `updateBuiltCache()` το αντικαθιστά με map `{ "x,y": structureType }` στη `Memory.rooms[room].construction.builtStructures`). -->
   - [ ] Στο RCL 2 δεν ξεκινά χτίσιμο παρότι υπάρχουν 5 διαθέσιμα extensions.
     <!-- Βήματα επίλυσης:
-         1. Έλεγξε πρώτα αν το `constructionManager` φτάνει όντως στο `basicEra` / `processConstruction()` μετά τη διόρθωση του `fsmState`.
+         1. Έλεγξε πρώτα αν το `constructionManager` φτάνει όντως στο `basicEra` / `processConstruction()` μετά τη διόρθωση του `checkIfMemoryIsOk`.
          2. Αν ναι, έλεγξε ξεχωριστά το όριο `MAX_CONSTRUCTION_SITE` και το φιλτράρισμα `isConstructed` / RCL mapping. -->
-  - [ ] Με `Memory.debug.construction = true` δεν φαίνεται κάτι στην οθόνη (πιθανή παρενέργεια του `fsmState`).
+  - [ ] Με `Memory.debug.construction = true` δεν φαίνεται κάτι στην οθόνη.
     <!-- Βήματα επίλυσης:
-         1. Επαλήθευσε αν η `drawVisuals()` εκτελείται μετά τη διόρθωση του `fsmState`.
-         2. Έλεγξε αν το πρόβλημα είναι ανεξάρτητο από την FSM (στο `main.js` φαίνεται αναντιστοιχία στα κλειδιά `blueprint` / `builtStructures` και στο `Memory.rooms[room].construction`). -->
-  
-  - [ ] Στο RCL 2 δεν ξεκινά χτίσιμο παρότι υπάρχουν 5 διαθέσιμα extensions.
-  - [ ] Με `Memory.debug.construction = true` δεν φαίνεται κάτι στην οθόνη (πιθανή παρενέργεια του `fsmState`).
+         1. Επαλήθευσε αν η `drawVisuals()` εκτελείται μετά τη διόρθωση του `checkIfMemoryIsOk`.
+         2. Έλεγξε τη `drawVisuals()`: διαβάζει `this.info[room.name][MEMORY_KEYS.BLUE_PRINT]`, ενώ η `initRoom()` αποθηκεύει το blueprint στο `MEMORY_KEYS.STRUCTURES` (πιθανή αναντιστοιχία κλειδιού). -->
 - [ ] Δημιουργούνται scouts που δεν κινούνται και μένουν έξω από το spawn.
   <!-- ΣΧΟΛΙΟ ΕΠΙΛΥΣΗΣ:
        Στο `main.js`, η `Scout.run()` βασίζεται στη `travelToTargetRoom()`:
@@ -51,6 +45,7 @@
        5. Αν ο scout έχει σωστό `targetRoom` αλλά δεν κινείται, έλεγξε τη `smartMove` προς διασυνοριακό στόχο (π.χ. `range` / `maxRooms` / `maxOps` στο `PathFinder.search` ή fallback σε `moveTo`). -->
 
 ## ✅ Ολοκληρωμένα & Σταθερά (Stable)
+- [x] **FSM Multi-State & Namespacing:** Υποστήριξη `stateKey` σε `FSM.run()` / `FSM.transition()` και απομόνωση καταστάσεων ανά manager (`populationFsmState`, `constructionFSMState`) στο `room.memory`, λύνοντας το overwrite/conflict μεταξύ managers.
 - [x] Στο early game στην NoContainerEra δημιουργούνται staticHarvester. Έγινε διόρθωση των limits για την NoContainerEra
 - [x] **Data Structures (`manager.logistics.ts`):** Interfaces `ITask`, `ITaskTarget`, `IPacket`, `IDeliveryTargetNeed`, `IPickupSourceAvailability`.
 - [x] **Reservation Accounting:** Μέθοδοι `set/getUnassigned/reserve/release` για `expectedIncoming` και `expectedOutgoing`.
@@ -96,6 +91,7 @@
 
 ## 🕒 Πρόσφατες Αλλαγές (Auto-generated)
 <!-- GIT_LOG_START -->
+- `714a984` (2026-12-26) — Store FSM state directly in room memory
 - `796dc43` (2026-12-24) — WIP,Namespace FSM state by manager
 - `34b4cb8` (2026-12-23) — WIP, update progress.md
 - `3931cb6` (2026-12-23) — WIP, Reduce no-container role limits
@@ -105,24 +101,23 @@
 - `fdbc1e2` (2026-12-15) — start live test,fix small on code
 - `e8602d4` (2026-12-15) — Completion of changes in manager.logistic and hauler. Operational testing is now required. Progress.md has been updated.
 - `3ae6aca` (2026-12-14) — WIP, change comments on populationManager
-- `2427df7` (2026-12-14) — WIP, Prioritize logistics needs by stored priority
 <!-- GIT_LOG_END -->
 
 ## 📌 Εκκρεμότητες Κώδικα (TODO / FIXME)
 <!-- TODO_START -->
 - [ ] `STUB` `loadRawData()` — εκκρεμεί υλοποίηση (`src/construction/construction.layout.BaseLayout.ts:89`)
 - [ ] `TODO` αν είναι σε swamp χτίσιμο σε rcl=3, αλλιώς RCL=4. (`src/construction/construction.layout.Scorer.ts:165`)
-- [ ] `STUB` `findCriticalPath()` — εκκρεμεί υλοποίηση (`src/construction/manager.construction.ts:293`)
+- [ ] `STUB` `findCriticalPath()` — εκκρεμεί υλοποίηση (`src/construction/manager.construction.ts:294`)
 - [ ] `TODO` ΝΑ εξεταστεί αν πρέπει η πηγή να έχει ποτέ σχέση με το target. (`src/logistic/manager.logistics.ts:160`)
 - [ ] `TODO` find the nearest metropolisTo send scount (`src/manager.expansion.ts:192`)
 - [ ] `TODO` Να ενημερώνει για την κατάσταση (`src/military/defence/manager.defense.ts:240`)
 - [ ] `STUB` `run()` — εκκρεμεί υλοποίηση (`src/role/role.base.ts:32`)
 - [ ] `TODO` εφόσον δε βρει task τότε να πηγαίνει εκτός δρόμου ώστε να μην ενοχλεί. (`src/role/role.Hauler.ts:31`)
 - [ ] `TODO` μήπως να κοιτάμε αν υπάρχει πηγή γύρω μας την ώρα που περπατάμε; (`src/role/role.Hauler.ts:75`)
-- [ ] `TODO` να δημιουργεί μόνο simpleHarvester που να μην προσπαθούν να τραβήξουν από τυχόν container. Νομίζω καλό θα ήταν οι simpleHarvester να είναι όσα workpart χρειάζονται για να αδειάσουν οι πηγές επί δύο.Μιας και οι περισσότεροι δε θα κάνουν harvesting αλλά building ή upgrader ή θα είναι σε διαδρομοί. (`src/spawn/spawn.populationManager.ts:59`)
-- [ ] `TODO` από το earlyGameEra να φεύγει όταν μπορούν να φτιαχτούν ολόκληροι staticHarvester με 5 work parts. Και τότε θα πηγαίνουμε στην containerEra. (`src/spawn/spawn.populationManager.ts:60`)
-- [ ] `TODO` να υπολογίζει πόσα Works Parts μπορούμε να χρησιμοποιήσουμε βάσει του room.memory.energyNetFlow Και να δούμε τι θα κάνουμε όταν δεν υπάρχει. (`src/spawn/spawn.populationManager.ts:172`)
-- [ ] `TODO` Να υπολογίζει την ανάγκη για συντήρηση του δωματίου. ROADS, RAMPART Κτλ. (`src/spawn/spawn.populationManager.ts:178`)
-- [ ] `TODO` ΝΑ υπολογίζει την ανάγκη για αναβάθμιση των τοιχών (CONSTRUCTED WALL) (`src/spawn/spawn.populationManager.ts:179`)
-- [ ] `TODO` τι είναι το 6? (`src/spawn/spawn.populationManager.ts:330`)
+- [ ] `TODO` να δημιουργεί μόνο simpleHarvester που να μην προσπαθούν να τραβήξουν από τυχόν container. Νομίζω καλό θα ήταν οι simpleHarvester να είναι όσα workpart χρειάζονται για να αδειάσουν οι πηγές επί δύο.Μιας και οι περισσότεροι δε θα κάνουν harvesting αλλά building ή upgrader ή θα είναι σε διαδρομοί. (`src/spawn/spawn.populationManager.ts:60`)
+- [ ] `TODO` από το earlyGameEra να φεύγει όταν μπορούν να φτιαχτούν ολόκληροι staticHarvester με 5 work parts. Και τότε θα πηγαίνουμε στην containerEra. (`src/spawn/spawn.populationManager.ts:61`)
+- [ ] `TODO` να υπολογίζει πόσα Works Parts μπορούμε να χρησιμοποιήσουμε βάσει του room.memory.energyNetFlow Και να δούμε τι θα κάνουμε όταν δεν υπάρχει. (`src/spawn/spawn.populationManager.ts:173`)
+- [ ] `TODO` Να υπολογίζει την ανάγκη για συντήρηση του δωματίου. ROADS, RAMPART Κτλ. (`src/spawn/spawn.populationManager.ts:179`)
+- [ ] `TODO` ΝΑ υπολογίζει την ανάγκη για αναβάθμιση των τοιχών (CONSTRUCTED WALL) (`src/spawn/spawn.populationManager.ts:180`)
+- [ ] `TODO` τι είναι το 6? (`src/spawn/spawn.populationManager.ts:331`)
 <!-- TODO_END -->

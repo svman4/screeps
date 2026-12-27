@@ -37,7 +37,8 @@ declare global {
         [CONSTRUCTION_MEMORY_KEYS.ROOT]: {};
         wallLimit?: number;
         enemyInfo?: EnemyInfo;
-        fsmState?: FSMMemory;
+        populationFsmState?: string;
+        constructionFsmState?: string;
 
         [POPULATION_GLOBAL_CONFIG.MEMORY_KEY]?: IPopulationLimits,
     }

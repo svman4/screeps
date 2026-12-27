@@ -51,6 +51,7 @@ export interface IContext {
     isRecovery: boolean,
 
 }
+const ROOM_MEMORY_FSM_POPULATION_STATE_KEY = "populationFsmState";
 
 const populationManagerStates = new FSM({
 
@@ -59,14 +60,14 @@ const populationManagerStates = new FSM({
         //TODO να δημιουργεί μόνο simpleHarvester που να μην προσπαθούν να τραβήξουν από τυχόν container. Νομίζω καλό θα ήταν οι simpleHarvester να είναι όσα workpart χρειάζονται για να αδειάσουν οι πηγές επί δύο.Μιας και οι περισσότεροι δε θα κάνουν harvesting αλλά building ή upgrader ή θα είναι σε διαδρομοί.
         //TODO από το earlyGameEra να φεύγει όταν μπορούν να φτιαχτούν ολόκληροι staticHarvester με 5 work parts. Και τότε θα πηγαίνουμε στην containerEra.
         if (context.isRecovery) {
-            populationManagerStates.transition(this, 'recoveryTime', this.room.memory);
+            populationManagerStates.transition(this, 'recoveryTime', this.room.memory, ROOM_MEMORY_FSM_POPULATION_STATE_KEY);
             return populationManagerStates.states['recoveryTime'].call(this); // Αμέσως εκτέλεση της νέας εποχής
 
         }
 
         // Αν controller level πάνω από 1 -> μετάβαση σε noContainerEra
         if (context.level >= 2) {
-            populationManagerStates.transition(this, 'noContainerEra', this.room.memory);
+            populationManagerStates.transition(this, 'noContainerEra', this.room.memory, ROOM_MEMORY_FSM_POPULATION_STATE_KEY);
             console.log(`[PopulationManager] Room ${this.room.name} transitioned to noContainerEra`);
             return populationManagerStates.states['noContainerEra'].call(this); // Αμέσως εκτέλεση της νέας εποχής           			
 
@@ -77,21 +78,21 @@ const populationManagerStates = new FSM({
         const context = this._createContext(this.room);
 
         if (context.isRecovery) {
-            populationManagerStates.transition(this, 'recoveryTime', this.room.memory);
+            populationManagerStates.transition(this, 'recoveryTime', this.room.memory, ROOM_MEMORY_FSM_POPULATION_STATE_KEY);
             return populationManagerStates.states['recoveryTime'].call(this); // Αμέσως εκτέλεση της νέας εποχής           
 
         }
 
         // Αν πέσαμε πίσω στο RCL 1
         if (context.level < 2) {
-            populationManagerStates.transition(this, 'earlyGameEra', this.room.memory);
+            populationManagerStates.transition(this, 'earlyGameEra', this.room.memory, ROOM_MEMORY_FSM_POPULATION_STATE_KEY);
             console.log(`[PopulationManager] Room ${this.room.name} reverted to earlyGameEra`);
             return populationManagerStates.states['earlyGameEra'].call(this); // Αμέσως εκτέλεση της νέας εποχής    
 
         }
 
         if (context.hasContainers) {
-            populationManagerStates.transition(this, 'containerEra', this.room.memory);
+            populationManagerStates.transition(this, 'containerEra', this.room.memory, ROOM_MEMORY_FSM_POPULATION_STATE_KEY);
             console.log(`[PopulationManager] Room ${this.room.name} transitioned to containerEra`);
             return populationManagerStates.states['containerEra'].call(this); // Αμέσως εκτέλεση της νέας εποχής    
 
@@ -103,20 +104,20 @@ const populationManagerStates = new FSM({
         const context = this._createContext(this.room);
 
         if (context.isRecovery) {
-            populationManagerStates.transition(this, 'recoveryTime', this.room.memory);
+            populationManagerStates.transition(this, 'recoveryTime', this.room.memory, ROOM_MEMORY_FSM_POPULATION_STATE_KEY);
             return populationManagerStates.states['recoveryTime'].call(this); // Αμέσως εκτέλεση της νέας εποχής    
 
         }
 
         if (!context.hasContainers && !context.storage) {
-            populationManagerStates.transition(this, 'noContainerEra', this.room.memory);
+            populationManagerStates.transition(this, 'noContainerEra', this.room.memory, ROOM_MEMORY_FSM_POPULATION_STATE_KEY);
             console.log(`[PopulationManager] Room ${this.room.name} reverted to noContainerEra`);
             return populationManagerStates.states['noContainerEra'].call(this); // Αμέσως εκτέλεση της νέας εποχής    
 
         }
 
         if (context.storage) {
-            populationManagerStates.transition(this, 'storageEra', this.room.memory);
+            populationManagerStates.transition(this, 'storageEra', this.room.memory, ROOM_MEMORY_FSM_POPULATION_STATE_KEY);
             console.log(`[PopulationManager] Room ${this.room.name} transitioned to storageEra`);
             return populationManagerStates.states['storageEra'].call(this); // Αμέσως εκτέλεση της νέας εποχής    			
 
@@ -127,14 +128,14 @@ const populationManagerStates = new FSM({
         const context = this._createContext(this.room);
 
         if (context.isRecovery) {
-            populationManagerStates.transition(this, 'recoveryTime', this.room.memory);
+            populationManagerStates.transition(this, 'recoveryTime', this.room.memory, ROOM_MEMORY_FSM_POPULATION_STATE_KEY);
             console.log(`[PopulationManager] Room ${this.room.name} entered recoveryTime`);
             return populationManagerStates.states['recoveryTime'].call(this); // Αμέσως εκτέλεση της νέας εποχής    			
 
         }
 
         if (!context.storage) {
-            populationManagerStates.transition(this, 'containerEra', this.room.memory);
+            populationManagerStates.transition(this, 'containerEra', this.room.memory, ROOM_MEMORY_FSM_POPULATION_STATE_KEY);
             console.log(`[PopulationManager] Room ${this.room.name} reverted to containerEra`);
             populationManagerStates.states['containerEra'].call(this); // Αμέσως εκτέλεση της νέας εποχής    			
             return;
@@ -145,7 +146,7 @@ const populationManagerStates = new FSM({
     'recoveryTime': function () {
         const context = this._createContext(this.room);
         if (!context.isRecovery) {
-            populationManagerStates.transition(this, 'earlyGameEra', this.room.memory);
+            populationManagerStates.transition(this, 'earlyGameEra', this.room.memory, ROOM_MEMORY_FSM_POPULATION_STATE_KEY);
             console.log(`[PopulationManager] Room ${this.room.name} entered earlyGameEra`);
             return populationManagerStates.states['earlyGameEra'].call(this); // Αμέσως εκτέλεση της νέας εποχής    			
 
@@ -403,7 +404,7 @@ export class PopulationManager {
         this.room = room;
         //this._trackDynamicEnergyFlow(room);
 
-        const limits: IPopulationLimits = populationManagerStates.run(this, "earlyGameEra", room.memory) as IPopulationLimits;
+        const limits: IPopulationLimits = populationManagerStates.run(this, "earlyGameEra", room.memory, ROOM_MEMORY_FSM_POPULATION_STATE_KEY) as IPopulationLimits;
 
         Memory.rooms[roomName][POPULATION_GLOBAL_CONFIG.MEMORY_KEY] = limits;
 

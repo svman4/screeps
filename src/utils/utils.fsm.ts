@@ -21,13 +21,16 @@ export interface FSMContext {
 
 export class FSM {
     public states: StatesMap;
+
+
     constructor(states: StatesMap) {
 
         this.states = states;
     } // end of constructor
-    run(context: FSMContext, defaultState: string = 'IDLE', memory: FSMMemory): any {
+    run(context: FSMContext, defaultState: string = 'IDLE', memory: FSMMemory, stateKey = 'fsmState'): any {
 
-        const currentState = memory.fsmState || defaultState;
+        //        const currentState = memory.fsmState || defaultState;
+        const currentState = memory[stateKey] || defaultState;
         const stateFunction = this.states[currentState];
 
         if (stateFunction) {
@@ -40,10 +43,10 @@ export class FSM {
         }
     }
 
-    transition(context: FSMContext, newState: string, memory: FSMMemory) {
-        if (memory.fsmState !== newState) {
-            memory.fsmState = newState;
+    transition(context: FSMContext, newState: string, memory: FSMMemory, stateKey = 'fsmState') {
+        if (memory[stateKey] !== newState) {
+            memory[stateKey] = newState;
         }
     } // end of transition
-}
+} // end of fsm
 export default FSM;

@@ -22,7 +22,7 @@ import { CONSTRUCTION_CONSTANT } from "@/constants";
 import { FSM } from '@/utils/utils.fsm';
 
 import FileLayout from '@/construction/construction.layout.FileLayout';
-
+const ROOM_MEMORY_CONSTRUCTION_FSM_STATE_KEY = "constructionFSMState";
 /**
  * Περιγράφει τα ήδη χτισμένα κτίρια.
  */
@@ -59,12 +59,12 @@ interface RoomInfoData {
 
 const constructionFSM = new FSM({
     'earlyEra': function () {
-
         if (defenceManager.isWarModeActive(this.room)) {
             // βρισκόμαστε σε κατάσταση πολέμου.
-            constructionFSM.transition(this, 'warTime', this.room.memory);
+            constructionFSM.transition(this, 'warTime', this.room.memory, ROOM_MEMORY_CONSTRUCTION_FSM_STATE_KEY);
             return constructionFSM.states['warTime'].call(this); // Αμέσως εκτέλεση της νέας εποχής
         }
+
         if (!this.checkIfMemoryIsOk(this.room)) {
             // εφόσον δεν υπάρχει αρχικοποιημένη μνήμη, ξεκινάμε την ανάλυση του δωματίου.
             this.initRoom(this.room);
@@ -78,7 +78,7 @@ const constructionFSM = new FSM({
             this.room.controller.level > 1
         ) {
             // ο controller είναι πάνω από level 2
-            constructionFSM.transition(this, 'basicEra', this.room.memory);
+            constructionFSM.transition(this, 'basicEra', this.room.memory, ROOM_MEMORY_CONSTRUCTION_FSM_STATE_KEY);
             return constructionFSM.states['basicEra'].call(this); // Αμέσως εκτέλεση της νέας εποχής
         }
 
@@ -86,12 +86,12 @@ const constructionFSM = new FSM({
     'basicEra': function () {
         if (!this.checkIfMemoryIsOk()) {
             // βρισκόμαστε σε κατάσταση πολέμου.
-            constructionFSM.transition(this, 'earlyEra', this.room.memory);
+            constructionFSM.transition(this, 'earlyEra', this.room.memory, ROOM_MEMORY_CONSTRUCTION_FSM_STATE_KEY);
             return constructionFSM.states['earlyEra'].call(this); // Αμέσως εκτέλεση της νέας εποχής
         }
         if (defenceManager.isWarModeActive(this.room)) {
             // βρισκόμαστε σε κατάσταση πολέμου.
-            constructionFSM.transition(this, 'warTime', this.room.memory);
+            constructionFSM.transition(this, 'warTime', this.room.memory, ROOM_MEMORY_CONSTRUCTION_FSM_STATE_KEY);
             return constructionFSM.states['warTime'].call(this); // Αμέσως εκτέλεση της νέας εποχής
         }
         if (this.room.controller.level !== this.info[this.room.name].level) {
@@ -112,23 +112,23 @@ const constructionFSM = new FSM({
             this.room.storage.store.getUsedCapacity() < CONSTRUCTION_CONSTANT.STORAGE_LIMIT_FOR_INDUSTRIAL_ERA
         ) {
             // ο controller είναι πάνω από level 2
-            constructionFSM.transition(this, 'basicEra', this.room.memory);
-            return constructionFSM.states['basicEra'].call(this); // Αμέσως εκτέλεση της νέας εποχής
+            constructionFSM.transition(this, 'industrialEra', this.room.memory, ROOM_MEMORY_CONSTRUCTION_FSM_STATE_KEY);
+            return constructionFSM.states['industrialEra'].call(this); // Αμέσως εκτέλεση της νέας εποχής
         }
-        constructionFSM.transition(this, 'industrialEra', this.room.memory);
-        return constructionFSM.states['industrialEra'].call(this); // Αμέσως εκτέλεση της νέας εποχής
+        // constructionFSM.transition(this, 'industrialEra', this.room.memory);
+        // return constructionFSM.states['industrialEra'].call(this); // Αμέσως εκτέλεση της νέας εποχής
 
 
     },
     'industrialEra': function () {
         if (!this.checkIfMemoryIsOk()) {
             // βρισκόμαστε σε κατάσταση πολέμου.
-            constructionFSM.transition(this, 'earlyEra', this.room.memory);
+            constructionFSM.transition(this, 'earlyEra', this.room.memory, ROOM_MEMORY_CONSTRUCTION_FSM_STATE_KEY);
             return constructionFSM.states['earlyEra'].call(this); // Αμέσως εκτέλεση της νέας εποχής
         }
         if (defenceManager.isWarModeActive(this.room)) {
             // βρισκόμαστε σε κατάσταση πολέμου.
-            constructionFSM.transition(this, 'warTime', this.room.memory);
+            constructionFSM.transition(this, 'warTime', this.room.memory, ROOM_MEMORY_CONSTRUCTION_FSM_STATE_KEY);
             return constructionFSM.states['warTime'].call(this); // Αμέσως εκτέλεση της νέας εποχής
         }
         //χτίσιμο lab και factory.
@@ -140,7 +140,7 @@ const constructionFSM = new FSM({
         // Απλά αναμονή για λήξη πολέμου.
         if (!defenceManager.isWarModeActive(this.room)) {
             //εφόσον έληξε η πολεμική λειτουργία. Επανερχόμαστε.
-            constructionFSM.transition(this, 'earlyEra', this.room.memory);
+            constructionFSM.transition(this, 'earlyEra', this.room.memory, ROOM_MEMORY_CONSTRUCTION_FSM_STATE_KEY);
             return constructionFSM.states['earlyEra'].call(this); // Αμέσως εκτέλεση της νέας εποχής
         }
     } // end of warTime
@@ -153,6 +153,7 @@ class ConstructionManager {
     public visualizer = new ConstructionVisualizer();
     public layout: BaseLayout;
     public info: Record<string, RoomInfoData>;
+    public room: Room;
 
     constructor() {
         this.info = {};
@@ -195,9 +196,9 @@ class ConstructionManager {
             return;
         }
         this.roomName = roomName;
-
+        this.room = room;
         debugConsole.debugText("Construction", "check for " + roomName);
-        constructionFSM.run(this, "earlyEra", room.memory);
+        constructionFSM.run(this, "earlyEra", room.memory, ROOM_MEMORY_CONSTRUCTION_FSM_STATE_KEY);
         if (this.visualizer)
             this.drawVisuals(room);
         if (Game.time % CONSTRUCTION_CONSTANT.SCAN_INTERVALS.UPDATE_BUILT_CACHE === 0) {
@@ -369,7 +370,7 @@ class ConstructionManager {
             return;
         }
         const blueprint = this.info[room.name][MEMORY_KEYS.BLUE_PRINT] as BlueprintStructure[];
-        debugConsole.debugObject("Construction visuals", "blueprint", blueprint);
+        // debugConsole.debugObject("Construction visuals", "blueprint", blueprint);
         if (!blueprint) {
             return;
         }

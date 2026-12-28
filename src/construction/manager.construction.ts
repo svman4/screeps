@@ -45,20 +45,32 @@ export interface BlueprintStructure extends Coordination {
 }
 export const MEMORY_KEYS = {
     ROOT: 'construction',
+    /** κλειδί για τα structures Που έχουν χτιστεί ήδη. */
     STRUCTURES: 'builtStructures',
-    RECOVERY: 'recoveryContainerId',
-    CONTROLLER: 'controllerContainerId',
-    ROAD_PLAN: 'roadPlannerData',
-    BLUE_PRINT: 'blueprint'
 
+    /**
+     * κλeid;i για το σχέδιο του room. Που θα χτιστεί καθετί.
+     */
+    BLUE_PRINT: 'blueprint',
+    /** kleid;i για τη λίστα αναμονής κτισίματος */
+    KEY_FOR_CONSTRUCTION_LIST: "constructionRemain",
 }; // end of MEMORY_KEYS
 interface RoomInfoData {
     level?: number;
-    [MEMORY_KEYS.STRUCTURES]?: BlueprintStructure[];
+    /**
+     * Το σσχέδιο κτισίματος.
+     */
+    [MEMORY_KEYS.BLUE_PRINT]?: BlueprintStructure[];
+    /** Τα ήδη χτισμένα structures */
+    [MEMORY_KEYS.STRUCTURES]?: { [coords: string]: string };
+    /** Τα structures που αναμένεται να χτιστουν. */
+    KEY_FOR_CONSTRUCTION_LIST?: BlueprintStructure[];
+
 } // end of RoomInfoData
 
 const constructionFSM = new FSM({
     'earlyEra': function () {
+        const LIMIT_FOR_UPGRADE_TO_NEXT_ERA = 1;
         if (defenceManager.isWarModeActive(this.room)) {
             // βρισκόμαστε σε κατάσταση πολέμου.
             constructionFSM.transition(this, 'warTime', this.room.memory, ROOM_MEMORY_CONSTRUCTION_FSM_STATE_KEY);
@@ -70,17 +82,17 @@ const constructionFSM = new FSM({
             this.initRoom(this.room);
 
         }
-        if (this.room.controller.level === 1) {
-            return;
-        }
+
 
         if (
-            this.room.controller.level > 1
+            this.room.controller.level > LIMIT_FOR_UPGRADE_TO_NEXT_ERA
         ) {
             // ο controller είναι πάνω από level 2
             constructionFSM.transition(this, 'basicEra', this.room.memory, ROOM_MEMORY_CONSTRUCTION_FSM_STATE_KEY);
             return constructionFSM.states['basicEra'].call(this); // Αμέσως εκτέλεση της νέας εποχής
         }
+        return;
+
 
     },
     'basicEra': function () {
@@ -96,14 +108,14 @@ const constructionFSM = new FSM({
         }
         if (this.room.controller.level !== this.info[this.room.name].level) {
             // construction of criticalRoads
-            this.info[this.room.name].constructionRemain.push(...this.getCriticalRoads(this.room));
-            this.info[this.room.name].constructionRemain.push(...this.getUnlockedStructuresToBuild(this.room));
+            this.info[this.room.name][MEMORY_KEYS.KEY_FOR_CONSTRUCTION_LIST].push(...this.getCriticalRoads(this.room));
+            this.info[this.room.name][MEMORY_KEYS.KEY_FOR_CONSTRUCTION_LIST].push(...this.getUnlockedStructuresToBuild(this.room));
             this.info[this.room.name].level = this.room.controller.level;
         }
         this.processConstruction(this.room);
 
 
-        debugConsole.debugText("ConstructionMAnager,basicEra", "constructionRemain length is " + this.info[this.room.name].constructionRemain.length);
+        debugConsole.debugText("ConstructionMAnager,basicEra", "constructionRemain length is " + this.info[this.room.name][MEMORY_KEYS.KEY_FOR_CONSTRUCTION_LIST].length);
 
         if (
             this.room.controller.level > CONSTRUCTION_CONSTANT.CONTROLLER_LEVEL_FOR_INDUSTRIAL_ERA &&
@@ -170,17 +182,10 @@ class ConstructionManager {
         let blueprint: BlueprintStructure[] = this.layout.getBlueprint(room.name);
         this.info[room.name].level = room.controller ? room.controller.level : 0;
         this.info[room.name][MEMORY_KEYS.STRUCTURES] = blueprint;
+        this.info[room.name][MEMORY_KEYS.KEY_FOR_CONSTRUCTION_LIST] = [];
 
 
     } // end of initinitRoom(room)
-    private initMemory(): void {
-        if (!Memory.rooms[this.roomName])
-            Memory.rooms[this.roomName] = {};
-        if (!Memory.debug)
-            Memory.debug = {};
-        if (!Memory.debug[MEMORY_KEYS.ROOT])
-            Memory.debug[MEMORY_KEYS.ROOT] = false;
-    } // end of initMemory
 
     run(roomName: string): void {
         const room = Game.rooms[roomName];
@@ -212,9 +217,9 @@ class ConstructionManager {
         structures.forEach((s: Structure) => {
             cache[`${s.pos.x},${s.pos.y}`] = s.structureType;
         });
-
-        const constructionMem = Memory.rooms[room.name][MEMORY_KEYS.ROOT];
-        constructionMem[MEMORY_KEYS.STRUCTURES] = cache;
+        this.info[room.name][MEMORY_KEYS.STRUCTURES] = cache;
+        //const constructionMem = Memory.rooms[room.name][MEMORY_KEYS.ROOT];
+        //constructionMem[MEMORY_KEYS.STRUCTURES] = cache;
     } // end of updateBuiildCache
     processConstruction(room: Room): void {
         const cache = roomCache.in(room.name);

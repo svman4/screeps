@@ -51,7 +51,9 @@ class SpawnManager {
         // Έλεγχος αναγκών για κάθε δωμάτιο που ελέγχουμε
         for (const roomName in Game.rooms) {
             const room = Game.rooms[roomName];
-            if (room.controller && room.controller.my) {
+            if (room.controller && room.controller.my && room.energyCapacityAvailable > 0) {
+
+                // Αν η συνολική ενέργεια στα spawns Και extension είναι 0 σημαίνει πως δεν υπάρχει spawn άρα δεν έχει λόγω να κάνει κάποιο έλεγχο.
                 this.checkRoomNeeds(roomName);
             }
         }
@@ -122,14 +124,9 @@ class SpawnManager {
     checkRoomNeeds(roomName: string): void {
         // Ενημέρωση των ορίων (limits) βάσει της τρέχουσας κατάστασης του δωματίου
         if (Game.time % SPAWN_CONSTANTS.SPAWN_MANAGER_CONFIG.POPULATION_LIMIT_REFRESH_RATE === 0 || !Memory.rooms[roomName][POPULATION_GLOBAL_CONFIG.MEMORY_KEY]) {
-
             this.populationManager.updateRoomLimits(roomName);
             this.optimizeCreepSizes(roomName);
-
         }
-
-
-
         const limits = Memory.rooms[roomName][POPULATION_GLOBAL_CONFIG.MEMORY_KEY];
         if (!limits) return;
 
@@ -197,6 +194,10 @@ class SpawnManager {
         if (!room) return 0;
 
         const spawns = roomCache.in(roomName).groupedStructures[STRUCTURE_SPAWN] as StructureSpawn[];
+        if (!spawns) {
+            return 0;
+            // Σε περίπτωση που δεν υπάρχουν spawn structure(κυρίως αρχή δωματίου)
+        }
         let totalSpawningCreep = 0;
 
         for (const spawn of spawns) {
@@ -227,6 +228,10 @@ class SpawnManager {
         if (!room) return 0;
 
         const spawns = roomCache.in(roomName).groupedStructures[STRUCTURE_SPAWN] as StructureSpawn[];
+        if (!spawns) {
+            return 0;
+            // Σε περίπτωση που δεν υπάρχουν spawn structure(κυρίως αρχή δωματίου)
+        }
         let totalSpawningParts = 0;
 
         for (const spawn of spawns) {

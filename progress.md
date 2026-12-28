@@ -3,9 +3,9 @@
 ## 📊 Στατιστικά Project (Auto-generated)
 <!-- STATS_START -->
 - **Branch:** `8-refactor-logistics-manager---transition-to-event-driven-task-queue-performance-optimization`
-- **Τελευταίο Build:** `2026-12-27 15:38 UTC`
-- **Μέγεθος Bundle:** **278.83 KB** / 2048 KB (13.6% του ορίου Screeps)
-- **Αρχεία TypeScript:** `39` αρχεία (`7,405` γραμμές κώδικα)
+- **Τελευταίο Build:** `2026-12-28 14:13 UTC`
+- **Μέγεθος Bundle:** **285.38 KB** / 2048 KB (13.9% του ορίου Screeps)
+- **Αρχεία TypeScript:** `39` αρχεία (`7,451` γραμμές κώδικα)
 <!-- STATS_END -->
 
 > 📝 Σημειώσεις & Σκέψεις (Scratchpad)
@@ -91,6 +91,9 @@
 
 ## 🕒 Πρόσφατες Αλλαγές (Auto-generated)
 <!-- GIT_LOG_START -->
+- `ce7b89f` (2026-12-28) — WIP,update manager.construction
+- `66b0d84` (2026-12-28) — Update utils.fsm.ts
+- `cfe4899` (2026-12-27) — Namespace room FSM state by manager
 - `714a984` (2026-12-26) — Store FSM state directly in room memory
 - `796dc43` (2026-12-24) — WIP,Namespace FSM state by manager
 - `34b4cb8` (2026-12-23) — WIP, update progress.md
@@ -98,16 +101,13 @@
 - `0a66dad` (2026-12-23) — WIP, Adjust no-container role limits
 - `42e5d5b` (2026-12-22) — Guard logistics targets when structures are absent
 - `297f759` (2026-12-17) — Guard tower target selection when no repairs are needed
-- `fdbc1e2` (2026-12-15) — start live test,fix small on code
-- `e8602d4` (2026-12-15) — Completion of changes in manager.logistic and hauler. Operational testing is now required. Progress.md has been updated.
-- `3ae6aca` (2026-12-14) — WIP, change comments on populationManager
 <!-- GIT_LOG_END -->
 
 ## 📌 Εκκρεμότητες Κώδικα (TODO / FIXME)
 <!-- TODO_START -->
 - [ ] `STUB` `loadRawData()` — εκκρεμεί υλοποίηση (`src/construction/construction.layout.BaseLayout.ts:89`)
 - [ ] `TODO` αν είναι σε swamp χτίσιμο σε rcl=3, αλλιώς RCL=4. (`src/construction/construction.layout.Scorer.ts:165`)
-- [ ] `STUB` `findCriticalPath()` — εκκρεμεί υλοποίηση (`src/construction/manager.construction.ts:294`)
+- [ ] `STUB` `findCriticalPath()` — εκκρεμεί υλοποίηση (`src/construction/manager.construction.ts:291`)
 - [ ] `TODO` ΝΑ εξεταστεί αν πρέπει η πηγή να έχει ποτέ σχέση με το target. (`src/logistic/manager.logistics.ts:160`)
 - [ ] `TODO` find the nearest metropolisTo send scount (`src/manager.expansion.ts:192`)
 - [ ] `TODO` Να ενημερώνει για την κατάσταση (`src/military/defence/manager.defense.ts:240`)

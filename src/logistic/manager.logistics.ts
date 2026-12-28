@@ -584,12 +584,14 @@ export class logisticManager {
 
         // Check for targets(structures who needs energy) -------------------------
         const spawns: AnyStoreStructure[] = cache.groupedStructures[STRUCTURE_SPAWN] as AnyStoreStructure[];
-        for (const target of spawns) {
-            const havingEnergy = target.store.getUsedCapacity(RESOURCE_ENERGY);
-            if (havingEnergy < LOGISTIC.TARGET_FULL_PREFERENCES.SPAWN) {
-                this.setDeliveryNeed(roomName, target.id, RESOURCE_ENERGY, SPAWN_ENERGY_CAPACITY - havingEnergy, LOGISTIC.TARGETS_PRIORITIES.STRUCTURE_SPAWN);
-            } else {
-                this.setDeliveryNeed(roomName, target.id, RESOURCE_ENERGY, 0, LOGISTIC.TARGETS_PRIORITIES.STRUCTURE_SPAWN);
+        if (spawns && spawns.length > 0) {
+            for (const target of spawns) {
+                const havingEnergy = target.store.getUsedCapacity(RESOURCE_ENERGY);
+                if (havingEnergy < LOGISTIC.TARGET_FULL_PREFERENCES.SPAWN) {
+                    this.setDeliveryNeed(roomName, target.id, RESOURCE_ENERGY, SPAWN_ENERGY_CAPACITY - havingEnergy, LOGISTIC.TARGETS_PRIORITIES.STRUCTURE_SPAWN);
+                } else {
+                    this.setDeliveryNeed(roomName, target.id, RESOURCE_ENERGY, 0, LOGISTIC.TARGETS_PRIORITIES.STRUCTURE_SPAWN);
+                }
             }
         }
         const extensions: AnyStoreStructure[] = cache.groupedStructures[STRUCTURE_EXTENSION] as AnyStoreStructure[];

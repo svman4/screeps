@@ -20,7 +20,7 @@
 
 import { CONSTRUCTION_CONSTANT } from '@/constants';
 import { BlueprintStructure } from '@/construction/manager.construction';
-
+import RoadPlanner from '@/construction/construction.roadPlanner';
 import { RawBlueprintData } from '@/construction/construction.layout.BaseLayout';
 interface IScorerContext {
     center: Coordination,
@@ -186,7 +186,7 @@ class Scorer {
         //     let finalBonus = meta.bonus;
         // });
 
-        const RoadPlanner = require('@/construction/construction.roadPlanner');
+
         for (const pos of roads) {
 
             // Λήψη metadata από τον RoadPlanner

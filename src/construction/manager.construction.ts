@@ -65,7 +65,7 @@ const constructionFSM = new FSM({
             return constructionFSM.states['warTime'].call(this); // Αμέσως εκτέλεση της νέας εποχής
         }
 
-        if (!this.checkIfMemoryIsOk(this.room)) {
+        if (!this.checkIfMemoryIsOk(this.roomName)) {
             // εφόσον δεν υπάρχει αρχικοποιημένη μνήμη, ξεκινάμε την ανάλυση του δωματίου.
             this.initRoom(this.room);
 
@@ -84,7 +84,7 @@ const constructionFSM = new FSM({
 
     },
     'basicEra': function () {
-        if (!this.checkIfMemoryIsOk()) {
+        if (!this.checkIfMemoryIsOk(this.roomName)) {
             // βρισκόμαστε σε κατάσταση πολέμου.
             constructionFSM.transition(this, 'earlyEra', this.room.memory, ROOM_MEMORY_CONSTRUCTION_FSM_STATE_KEY);
             return constructionFSM.states['earlyEra'].call(this); // Αμέσως εκτέλεση της νέας εποχής
@@ -115,13 +115,10 @@ const constructionFSM = new FSM({
             constructionFSM.transition(this, 'industrialEra', this.room.memory, ROOM_MEMORY_CONSTRUCTION_FSM_STATE_KEY);
             return constructionFSM.states['industrialEra'].call(this); // Αμέσως εκτέλεση της νέας εποχής
         }
-        // constructionFSM.transition(this, 'industrialEra', this.room.memory);
-        // return constructionFSM.states['industrialEra'].call(this); // Αμέσως εκτέλεση της νέας εποχής
-
 
     },
     'industrialEra': function () {
-        if (!this.checkIfMemoryIsOk()) {
+        if (!this.checkIfMemoryIsOk(this.roomName)) {
             // βρισκόμαστε σε κατάσταση πολέμου.
             constructionFSM.transition(this, 'earlyEra', this.room.memory, ROOM_MEMORY_CONSTRUCTION_FSM_STATE_KEY);
             return constructionFSM.states['earlyEra'].call(this); // Αμέσως εκτέλεση της νέας εποχής
@@ -159,8 +156,8 @@ class ConstructionManager {
         this.info = {};
         this.layout = new FileLayout();
     }
-    protected checkIfMemoryIsOk(room: Room): boolean {
-        if (this.info[room.name]) {
+    protected checkIfMemoryIsOk(roomName: string): boolean {
+        if (this.info[roomName]) {
             return true;
         } else {
             return false;

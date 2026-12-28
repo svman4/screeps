@@ -70,18 +70,27 @@ interface RoomInfoData {
 
 const constructionFSM = new FSM({
     'earlyEra': function () {
+        /**
+         * Σε τι level πρέπει να είναι το room.controller για να προχωρήσει στην επόμενη εποχή.
+         */
         const LIMIT_FOR_UPGRADE_TO_NEXT_ERA = 1;
-        if (defenceManager.isWarModeActive(this.room)) {
+
+
+        if (!this.checkIfMemoryIsOk(this.roomName)) {
+            // εφόσον δεν υπάρχει αρχικοποιημένη μνήμη, ξεκινάμε την ανάλυση του δωματίου.
+            const result = this.initRoom(this.roomName);
+            if (result !== OK) {
+                return;
+            }
+
+        }
+
+        if (defenceManager.isWarModeActive(this.room.name)) {
             // βρισκόμαστε σε κατάσταση πολέμου.
             constructionFSM.transition(this, 'warTime', this.room.memory, ROOM_MEMORY_CONSTRUCTION_FSM_STATE_KEY);
             return constructionFSM.states['warTime'].call(this); // Αμέσως εκτέλεση της νέας εποχής
         }
 
-        if (!this.checkIfMemoryIsOk(this.roomName)) {
-            // εφόσον δεν υπάρχει αρχικοποιημένη μνήμη, ξεκινάμε την ανάλυση του δωματίου.
-            this.initRoom(this.room);
-
-        }
 
 
         if (
@@ -92,34 +101,37 @@ const constructionFSM = new FSM({
             return constructionFSM.states['basicEra'].call(this); // Αμέσως εκτέλεση της νέας εποχής
         }
         return;
-
-
     },
     'basicEra': function () {
         if (!this.checkIfMemoryIsOk(this.roomName)) {
-            // βρισκόμαστε σε κατάσταση πολέμου.
+            /*
+            Εφόσον δεν υπάρχει σωστή δομή στο memory πάμε στην αρχική εποχή (early era) για την σωστή αρχικοποίηση */
             constructionFSM.transition(this, 'earlyEra', this.room.memory, ROOM_MEMORY_CONSTRUCTION_FSM_STATE_KEY);
             return constructionFSM.states['earlyEra'].call(this); // Αμέσως εκτέλεση της νέας εποχής
         }
-        if (defenceManager.isWarModeActive(this.room)) {
+        if (defenceManager.isWarModeActive(this.roomName)) {
             // βρισκόμαστε σε κατάσταση πολέμου.
             constructionFSM.transition(this, 'warTime', this.room.memory, ROOM_MEMORY_CONSTRUCTION_FSM_STATE_KEY);
             return constructionFSM.states['warTime'].call(this); // Αμέσως εκτέλεση της νέας εποχής
         }
-        if (this.room.controller.level !== this.info[this.room.name].level) {
-            // construction of criticalRoads
+
+        if (this.room.controller.level !== this.info[this.roomName].level) {
+            // Εφόσον έχει αλλάξει ο level ο controller σημαίνει πως έχουν αλλάξει τα διαθέσιμα structures.
+
+
+
             this.info[this.room.name][MEMORY_KEYS.KEY_FOR_CONSTRUCTION_LIST].push(...this.getCriticalRoads(this.room));
             this.info[this.room.name][MEMORY_KEYS.KEY_FOR_CONSTRUCTION_LIST].push(...this.getUnlockedStructuresToBuild(this.room));
             this.info[this.room.name].level = this.room.controller.level;
         }
         this.processConstruction(this.room);
 
-
-        debugConsole.debugText("ConstructionMAnager,basicEra", "constructionRemain length is " + this.info[this.room.name][MEMORY_KEYS.KEY_FOR_CONSTRUCTION_LIST].length);
+        debugConsole.debugObject("ConstructionManager,Basic era", "info", this.info[this.roomName][MEMORY_KEYS.KEY_FOR_CONSTRUCTION_LIST]);
+        // debugConsole.debugText("ConstructionMAnager,basicEra", "constructionRemain length is " + this.info[this.room.name][MEMORY_KEYS.KEY_FOR_CONSTRUCTION_LIST].length);
 
         if (
             this.room.controller.level > CONSTRUCTION_CONSTANT.CONTROLLER_LEVEL_FOR_INDUSTRIAL_ERA &&
-            this.info[this.room.name].constructionRemain.length === 0
+            this.info[this.room.name][MEMORY_KEYS.KEY_FOR_CONSTRUCTION_LIST].length === 0
             && this.room.storage &&
             this.room.storage.store.getUsedCapacity() < CONSTRUCTION_CONSTANT.STORAGE_LIMIT_FOR_INDUSTRIAL_ERA
         ) {
@@ -159,10 +171,11 @@ const constructionFSM = new FSM({
  */
 class ConstructionManager {
     public roomName!: string;
+    public room!: Room;
     public visualizer = new ConstructionVisualizer();
     public layout: BaseLayout;
     public info: Record<string, RoomInfoData>;
-    public room: Room;
+
 
     constructor() {
         this.info = {};
@@ -175,9 +188,13 @@ class ConstructionManager {
             return false;
         }
     } // end of checkIfMemory
-    protected initRoom(room: Room): void {
-        if (!this.info[room.name]) {
-            this.info[room.name] = {};
+    protected initRoom(roomName: string): number {
+        const room: Room = Game.rooms[roomName];
+        if (!room) {
+            return ERR_NAME_EXISTS;
+        }
+        if (!this.info[roomName]) {
+            this.info[roomName] = {};
         }
         let blueprint: BlueprintStructure[] = this.layout.getBlueprint(room.name);
         this.info[room.name].level = room.controller ? room.controller.level : 0;
@@ -185,6 +202,7 @@ class ConstructionManager {
         this.info[room.name][MEMORY_KEYS.KEY_FOR_CONSTRUCTION_LIST] = [];
 
 
+        return OK;
     } // end of initinitRoom(room)
 
     run(roomName: string): void {
@@ -199,7 +217,8 @@ class ConstructionManager {
         }
         this.roomName = roomName;
         this.room = room;
-        debugConsole.debugText("Construction", "check for " + roomName);
+
+        //debugConsole.debugText("Construction", "check for " + roomName);
         constructionFSM.run(this, "earlyEra", room.memory, ROOM_MEMORY_CONSTRUCTION_FSM_STATE_KEY);
         if (this.visualizer)
             this.drawVisuals(room);
@@ -233,7 +252,7 @@ class ConstructionManager {
         }
 
         const constructionInfo = this.info[room.name];
-        const builtMap = (constructionInfo[MEMORY_KEYS.STRUCTURES] || {}) as BlueprintStructure[];
+        const builtMap = (constructionInfo[MEMORY_KEYS.BLUE_PRINT] || {}) as BlueprintStructure[];
         const constructionRemain = builtMap
             .filter(str => str.isConstructed === false);
         const rcl = room.controller.level;
@@ -292,7 +311,7 @@ class ConstructionManager {
         return criticalRoads;
 
     } // end of getCriticalRoads
-    findCriticalPath(roads: BlueprintStructure[], placeOfStorage: Coordination, placeOfSpawn: Coordination, placeOfContainers: Coordination[]): BlueprintStructure[] {
+    private findCriticalPath(roads: BlueprintStructure[], placeOfStorage: Coordination, placeOfSpawn: Coordination, placeOfContainers: Coordination[]): BlueprintStructure[] {
         throw new Error(`[BaseLayout] loadRawData not implemented for ${this.constructor.name}`);
     }
     /**
@@ -346,7 +365,7 @@ class ConstructionManager {
         return false;
     }
 
-    mapType(type: string): BuildableStructureConstant {
+    private mapType(type: string): BuildableStructureConstant {
         const types = {
             'spawn': STRUCTURE_SPAWN,
             'extension': STRUCTURE_EXTENSION,
@@ -364,7 +383,7 @@ class ConstructionManager {
         return types[type] || type;
     }
 
-    drawVisuals(room: Room): void {
+    private drawVisuals(room: Room): void {
         if (Memory.debug && Memory.debug.construction === false) {
             return;
         }

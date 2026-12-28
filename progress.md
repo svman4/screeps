@@ -3,20 +3,20 @@
 ## 📊 Στατιστικά Project (Auto-generated)
 <!-- STATS_START -->
 - **Branch:** `8-refactor-logistics-manager---transition-to-event-driven-task-queue-performance-optimization`
-- **Τελευταίο Build:** `2026-12-28 14:13 UTC`
-- **Μέγεθος Bundle:** **285.38 KB** / 2048 KB (13.9% του ορίου Screeps)
-- **Αρχεία TypeScript:** `39` αρχεία (`7,451` γραμμές κώδικα)
+- **Τελευταίο Build:** `2026-12-28 21:30 UTC`
+- **Μέγεθος Bundle:** **286.54 KB** / 2048 KB (14.0% του ορίου Screeps)
+- **Αρχεία TypeScript:** `39` αρχεία (`7,480` γραμμές κώδικα)
 <!-- STATS_END -->
 
 > 📝 Σημειώσεις & Σκέψεις (Scratchpad)
 - ΜΕγαλύτερη αλλαγή η αλλαγή που έγινε σε typescript.
-  <!-- ΣΧΟΛΙΟ ΕΠΙΛΥΣΗΣ: Στο bundle η FSM.transition() γράφει απευθείας `target.fsmState = nextState`, ενώ η runWithMemory() διαβάζει `memory.fsmState[key]`. Όταν τρέχουν πάνω στο ίδιο `room.memory`, το ένα module σβήνει/αλλάζει τον τύπο του πεδίου του άλλου. -->
+- Πλέον φαίνεται να λειτουργούν σωστά οι εποχές (earlyEra, basic Era). Δε χτίζονται δρόμοι, δε φαίνεται κάτι στο visual.
+
 
 
 ## 🎯 Τρέχουσα Εστίαση: Δοκιμή & Ενεργοποίηση `logisticManager`
-
+- **Crash στο `error on constructionManager (sim): builtMap.filter is not a function at ConstructionManager.processConstruction` ):**
 - [ ] **Live Testing & Verification:** Έλεγχος της ροής pickup → multi-drop delivery → reservation release μέσω `showRoomInfo()` σε πραγματικό δωμάτιο.
-- [ ] **Crash στο `ConstructionManager.checkIfMemoryIsOk()` (`TypeError: Cannot read properties of undefined (reading 'name')`):**
   <!-- ΣΧΟΛΙΟ ΣΦΑΛΜΑΤΟΣ:
        Στο `constructionFSM.states.basicEra` (και `industrialEra`), καλείται `this.checkIfMemoryIsOk()` χωρίς όρισμα `room`, ενώ η μέθοδος διαβάζει `room.name` (το `earlyEra` περνάει σωστά `this.checkIfMemoryIsOk(this.room)`). -->
   <!-- Βήματα επίλυσης:
@@ -45,6 +45,7 @@
        5. Αν ο scout έχει σωστό `targetRoom` αλλά δεν κινείται, έλεγξε τη `smartMove` προς διασυνοριακό στόχο (π.χ. `range` / `maxRooms` / `maxOps` στο `PathFinder.search` ή fallback σε `moveTo`). -->
 
 ## ✅ Ολοκληρωμένα & Σταθερά (Stable)
+- [x] **Crash στο `ConstructionManager.checkIfMemoryIsOk()` (`TypeError: Cannot read properties of undefined (reading 'name')`):**
 - [x] **FSM Multi-State & Namespacing:** Υποστήριξη `stateKey` σε `FSM.run()` / `FSM.transition()` και απομόνωση καταστάσεων ανά manager (`populationFsmState`, `constructionFSMState`) στο `room.memory`, λύνοντας το overwrite/conflict μεταξύ managers.
 - [x] Στο early game στην NoContainerEra δημιουργούνται staticHarvester. Έγινε διόρθωση των limits για την NoContainerEra
 - [x] **Data Structures (`manager.logistics.ts`):** Interfaces `ITask`, `ITaskTarget`, `IPacket`, `IDeliveryTargetNeed`, `IPickupSourceAvailability`.
@@ -91,6 +92,8 @@
 
 ## 🕒 Πρόσφατες Αλλαγές (Auto-generated)
 <!-- GIT_LOG_START -->
+- `ac4e1ae` (2026-12-28) — WIP
+- `c301f78` (2026-12-28) — Guard spawn and logistics checks without spawns
 - `ce7b89f` (2026-12-28) — WIP,update manager.construction
 - `66b0d84` (2026-12-28) — Update utils.fsm.ts
 - `cfe4899` (2026-12-27) — Namespace room FSM state by manager
@@ -99,18 +102,15 @@
 - `34b4cb8` (2026-12-23) — WIP, update progress.md
 - `3931cb6` (2026-12-23) — WIP, Reduce no-container role limits
 - `0a66dad` (2026-12-23) — WIP, Adjust no-container role limits
-- `42e5d5b` (2026-12-22) — Guard logistics targets when structures are absent
-- `297f759` (2026-12-17) — Guard tower target selection when no repairs are needed
 <!-- GIT_LOG_END -->
 
 ## 📌 Εκκρεμότητες Κώδικα (TODO / FIXME)
 <!-- TODO_START -->
 - [ ] `STUB` `loadRawData()` — εκκρεμεί υλοποίηση (`src/construction/construction.layout.BaseLayout.ts:89`)
 - [ ] `TODO` αν είναι σε swamp χτίσιμο σε rcl=3, αλλιώς RCL=4. (`src/construction/construction.layout.Scorer.ts:165`)
-- [ ] `STUB` `findCriticalPath()` — εκκρεμεί υλοποίηση (`src/construction/manager.construction.ts:291`)
+- [ ] `STUB` `findCriticalPath()` — εκκρεμεί υλοποίηση (`src/construction/manager.construction.ts:315`)
 - [ ] `TODO` ΝΑ εξεταστεί αν πρέπει η πηγή να έχει ποτέ σχέση με το target. (`src/logistic/manager.logistics.ts:160`)
 - [ ] `TODO` find the nearest metropolisTo send scount (`src/manager.expansion.ts:192`)
-- [ ] `TODO` Να ενημερώνει για την κατάσταση (`src/military/defence/manager.defense.ts:240`)
 - [ ] `STUB` `run()` — εκκρεμεί υλοποίηση (`src/role/role.base.ts:32`)
 - [ ] `TODO` εφόσον δε βρει task τότε να πηγαίνει εκτός δρόμου ώστε να μην ενοχλεί. (`src/role/role.Hauler.ts:31`)
 - [ ] `TODO` μήπως να κοιτάμε αν υπάρχει πηγή γύρω μας την ώρα που περπατάμε; (`src/role/role.Hauler.ts:75`)

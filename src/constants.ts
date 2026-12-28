@@ -184,7 +184,7 @@ export const CONSTRUCTION_CONSTANT = {
    },
    // Προεπιλεγμένα RCL ξεκλειδώματος αν δεν ορίζεται στα steps
    DEFAULTS_RCL: {
-      road: 3,
+      road: 2,
       container: 2,
       spawn: 1,
       extension: 2,

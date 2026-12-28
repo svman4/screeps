@@ -1,4 +1,7 @@
 // Ορισμός τύπου για τις συναρτήσεις καταστάσεων.
+
+import debugConsole from "./utils.debugConsole";
+
 // Δέχεται αυθαίρετα ορίσματα (...args) και επιστρέφει οποιοδήποτε αποτέλεσμα (π.χ. OK, ERR_NOT_IN_RANGE, ή array ενεργειών).
 export type StateFunction = (...args: any[]) => any;
 
@@ -84,7 +87,9 @@ export class FSM {
 
         if (prevState) {
             this.onExitHooks[prevState]?.(context, prevState, memory, stateKey);
+            //    debugConsole.debugText(stateKey, "Goes from " + prevState + " --> " + newState);
         }
+
 
         memory[stateKey] = newState;
 

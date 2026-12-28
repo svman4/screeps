@@ -70,8 +70,8 @@ class DefenceManager {
         }
     } // end of run
     private findBestTargetForTower(roomName: string, tower: StructureTower): AnyStructure | null {
-        let damagedStructures=this.damagedStructures[roomName];
-        if (!damagedStructures || damagedStructures.length===0) {
+        let damagedStructures = this.damagedStructures[roomName];
+        if (!damagedStructures || damagedStructures.length === 0) {
             return null;
         }
         let damStructure = this.damagedStructures[roomName][0] as AnyStructure;
@@ -236,8 +236,8 @@ class DefenceManager {
         return tower.pos.findClosestByRange(targets);
     }
 
-    public isWarModeActive(room: Room): boolean {
-        // TODO: Να ενημερώνει για την κατάσταση
+    public isWarModeActive(roomName: string): boolean {
+
         return false;
     } // end of isWarModeActive
 

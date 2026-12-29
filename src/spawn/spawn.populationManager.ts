@@ -78,7 +78,7 @@ const populationManagerStates = new FSM({
         const context = this._createContext(this.room);
 
         if (context.isRecovery) {
-            populationManagerStates.transition(this, 'recoveryTime', this.room.memory, ROOM_MEMORY_FSM_POPULATION_STATE_KEY);
+            populationManagerStates.transition(this, 'recoveryTime', this.room.memory, ROOM_MEMORY_FSM_POPULATION_STATE_KEY, true);
             return populationManagerStates.states['recoveryTime'].call(this); // Αμέσως εκτέλεση της νέας εποχής           
 
         }
@@ -90,13 +90,13 @@ const populationManagerStates = new FSM({
             return populationManagerStates.states['earlyGameEra'].call(this); // Αμέσως εκτέλεση της νέας εποχής    
 
         }
+        // TODO έλεγχος για το πότε θα αλλάζει η εποχή σε containerEra. Προς το παρόν δεν αλλάζει ποτέ
+        // if (context.hasContainers) {
+        //     populationManagerStates.transition(this, 'containerEra', this.room.memory, ROOM_MEMORY_FSM_POPULATION_STATE_KEY);
+        //     console.log(`[PopulationManager] Room ${this.room.name} transitioned to containerEra`);
+        //     return populationManagerStates.states['containerEra'].call(this); // Αμέσως εκτέλεση της νέας εποχής    
 
-        if (context.hasContainers) {
-            populationManagerStates.transition(this, 'containerEra', this.room.memory, ROOM_MEMORY_FSM_POPULATION_STATE_KEY);
-            console.log(`[PopulationManager] Room ${this.room.name} transitioned to containerEra`);
-            return populationManagerStates.states['containerEra'].call(this); // Αμέσως εκτέλεση της νέας εποχής    
-
-        }
+        // }
         //---------------
         return this._getNoContainerLimits(context);
     },

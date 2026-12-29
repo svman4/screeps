@@ -198,14 +198,10 @@ class ConstructionManager {
         if (!this.info[roomName]) {
             this.info[roomName] = {};
         }
-        if (!room.memory.blueprint) {
-            room.memory.blueprint == this.layout.getBlueprint(room.name);
-        }
-
-        this.info[room.name].level = room.controller ? room.controller.level : 0;
-        this.info[room.name][MEMORY_KEYS.KEY_FOR_CONSTRUCTION_LIST] = [];
-
-
+        this.info[roomName].level = room.controller ? room.controller.level : 0;
+        this.info[roomName][MEMORY_KEYS.KEY_FOR_CONSTRUCTION_LIST] = [];
+        this.info[roomName][MEMORY_KEYS.BLUE_PRINT] = this.layout.getBlueprint(roomName);
+        debugConsole.debugObject("Construction", "blueprint", this.info[roomName]);
         return OK;
     } // end of initinitRoom(room)
 
@@ -417,7 +413,6 @@ class ConstructionManager {
             return;
         }
 
-        const currentRCL = room.controller ? room.controller.level : 0;
 
 
         //const builtMap = blueprint.filter(bSites => bSites.isConstructed===true) as BlueprintStructure[];

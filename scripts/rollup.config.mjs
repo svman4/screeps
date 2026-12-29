@@ -8,8 +8,8 @@ import copy from 'rollup-plugin-copy';
 const isProd = process.env.BUILD === 'prod';
 
 // Ο φάκελος του τοπικού Screeps server (όπως ήταν στο package.json σου)
-const screepsServerDir = 'C:/Users/gerak/AppData/Local/Screeps/scripts/screeps.com/testing';
-//const screepsServerDir = 'C:/Users/gerak/AppData/Local/Screeps/scripts/jayseegames_com___21025/testing';
+//const screepsServerDir = 'C:/Users/gerak/AppData/Local/Screeps/scripts/screeps.com/testing';
+const screepsServerDir = 'C:/Users/gerak/AppData/Local/Screeps/scripts/jayseegames_com___21025/testing';
 //const screepsServerDir = 'C:/Users/gerak/AppData/Local/Screeps/scripts/jayseegames_com___21025/testing';
 
 export default {

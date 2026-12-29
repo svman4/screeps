@@ -3,9 +3,9 @@
 ## 📊 Στατιστικά Project (Auto-generated)
 <!-- STATS_START -->
 - **Branch:** `8-refactor-logistics-manager---transition-to-event-driven-task-queue-performance-optimization`
-- **Τελευταίο Build:** `2026-12-29 15:36 UTC`
-- **Μέγεθος Bundle:** **79.49 KB** / 2048 KB (3.9% του ορίου Screeps)
-- **Αρχεία TypeScript:** `39` αρχεία (`7,502` γραμμές κώδικα)
+- **Τελευταίο Build:** `2026-12-29 23:00 UTC`
+- **Μέγεθος Bundle:** **287.88 KB** / 2048 KB (14.1% του ορίου Screeps)
+- **Αρχεία TypeScript:** `39` αρχεία (`7,497` γραμμές κώδικα)
 <!-- STATS_END -->
 
 > 📝 Σημειώσεις & Σκέψεις (Scratchpad)
@@ -108,6 +108,7 @@
 
 ## 🕒 Πρόσφατες Αλλαγές (Auto-generated)
 <!-- GIT_LOG_START -->
+- `05810a5` (2026-12-29) — WIP,Refactor construction FSM and blueprint handling
 - `66610ff` (2026-12-28) — WIP,Fix construction blueprint processing
 - `ac4e1ae` (2026-12-28) — WIP
 - `c301f78` (2026-12-28) — Guard spawn and logistics checks without spawns
@@ -117,14 +118,13 @@
 - `714a984` (2026-12-26) — Store FSM state directly in room memory
 - `796dc43` (2026-12-24) — WIP,Namespace FSM state by manager
 - `34b4cb8` (2026-12-23) — WIP, update progress.md
-- `3931cb6` (2026-12-23) — WIP, Reduce no-container role limits
 <!-- GIT_LOG_END -->
 
 ## 📌 Εκκρεμότητες Κώδικα (TODO / FIXME)
 <!-- TODO_START -->
 - [ ] `STUB` `loadRawData()` — εκκρεμεί υλοποίηση (`src/construction/construction.layout.BaseLayout.ts:89`)
 - [ ] `TODO` αν είναι σε swamp χτίσιμο σε rcl=3, αλλιώς RCL=4. (`src/construction/construction.layout.Scorer.ts:165`)
-- [ ] `TODO` για κάθε constuctedStructures να ενημερώνει το this.info[room.name].blueprint (`src/construction/manager.construction.ts:243`)
+- [ ] `TODO` για κάθε constuctedStructures να ενημερώνει το this.info[room.name].blueprint (`src/construction/manager.construction.ts:239`)
 - [ ] `TODO` ΝΑ εξεταστεί αν πρέπει η πηγή να έχει ποτέ σχέση με το target. (`src/logistic/manager.logistics.ts:160`)
 - [ ] `TODO` find the nearest metropolisTo send scount (`src/manager.expansion.ts:192`)
 - [ ] `STUB` `run()` — εκκρεμεί υλοποίηση (`src/role/role.base.ts:32`)
@@ -132,6 +132,7 @@
 - [ ] `TODO` μήπως να κοιτάμε αν υπάρχει πηγή γύρω μας την ώρα που περπατάμε; (`src/role/role.Hauler.ts:75`)
 - [ ] `TODO` να δημιουργεί μόνο simpleHarvester που να μην προσπαθούν να τραβήξουν από τυχόν container. Νομίζω καλό θα ήταν οι simpleHarvester να είναι όσα workpart χρειάζονται για να αδειάσουν οι πηγές επί δύο.Μιας και οι περισσότεροι δε θα κάνουν harvesting αλλά building ή upgrader ή θα είναι σε διαδρομοί. (`src/spawn/spawn.populationManager.ts:60`)
 - [ ] `TODO` από το earlyGameEra να φεύγει όταν μπορούν να φτιαχτούν ολόκληροι staticHarvester με 5 work parts. Και τότε θα πηγαίνουμε στην containerEra. (`src/spawn/spawn.populationManager.ts:61`)
+- [ ] `TODO` έλεγχος για το πότε θα αλλάζει η εποχή σε containerEra. Προς το παρόν δεν αλλάζει ποτέ (`src/spawn/spawn.populationManager.ts:93`)
 - [ ] `TODO` να υπολογίζει πόσα Works Parts μπορούμε να χρησιμοποιήσουμε βάσει του room.memory.energyNetFlow Και να δούμε τι θα κάνουμε όταν δεν υπάρχει. (`src/spawn/spawn.populationManager.ts:173`)
 - [ ] `TODO` Να υπολογίζει την ανάγκη για συντήρηση του δωματίου. ROADS, RAMPART Κτλ. (`src/spawn/spawn.populationManager.ts:179`)
 - [ ] `TODO` ΝΑ υπολογίζει την ανάγκη για αναβάθμιση των τοιχών (CONSTRUCTED WALL) (`src/spawn/spawn.populationManager.ts:180`)

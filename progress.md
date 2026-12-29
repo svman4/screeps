@@ -3,18 +3,34 @@
 ## 📊 Στατιστικά Project (Auto-generated)
 <!-- STATS_START -->
 - **Branch:** `8-refactor-logistics-manager---transition-to-event-driven-task-queue-performance-optimization`
-- **Τελευταίο Build:** `2026-12-28 21:30 UTC`
-- **Μέγεθος Bundle:** **286.54 KB** / 2048 KB (14.0% του ορίου Screeps)
-- **Αρχεία TypeScript:** `39` αρχεία (`7,480` γραμμές κώδικα)
+- **Τελευταίο Build:** `2026-12-29 15:36 UTC`
+- **Μέγεθος Bundle:** **79.49 KB** / 2048 KB (3.9% του ορίου Screeps)
+- **Αρχεία TypeScript:** `39` αρχεία (`7,502` γραμμές κώδικα)
 <!-- STATS_END -->
 
 > 📝 Σημειώσεις & Σκέψεις (Scratchpad)
-- ΜΕγαλύτερη αλλαγή η αλλαγή που έγινε σε typescript.
-- Πλέον φαίνεται να λειτουργούν σωστά οι εποχές (earlyEra, basic Era). Δε χτίζονται δρόμοι, δε φαίνεται κάτι στο visual.
+- Μεγαλύτερη αλλαγή: η μετάβαση σε TypeScript.
+
+- Πλέον φαίνεται να λειτουργούν σωστά οι εποχές (earlyEra, basicEra). Δε χτίζονται δρόμοι και δε φαίνεται κάτι στο visual.
+
+- Απόφαση: Rewrite του manager.construction.ts με το blueprint στο heap της κλάσης (όχι στο room.memory) και καθαρό διαχωρισμό blueprint / builtStructures / constructionRemain.
 
 
 
 ## 🎯 Τρέχουσα Εστίαση: Δοκιμή & Ενεργοποίηση `logisticManager`
+- **manager.construction.ts (Rewrite σε εξέλιξη)**
+ -[ ] Αρχιτεκτονική Heap: Μεταφορά του blueprint και της ουράς constructionRemain στο heap της κλάσης (this.info[roomName]). Στο room.memory μένουν μόνο ελάχιστα metadata (constructionFSMState).
+ - [] H updateBuiltCache θα ενημερώνει στο blueprint την ίδιότητα isConstructed για τα κτίρια που έχουν ήδη χτιστεί
+
+ - [ ] Χτίσιμο στο RCL 2 (5 extensions & critical roads): Μετά την ενεργοποίηση του νέου manager, έλεγχος ότι:
+
+ - η getUnlockedStructuresToBuild() επιστρέφει σωστά τα extensions του RCL 2,
+
+ - η getCriticalRoads() / findCriticalPath() υλοποιείται χωρίς να πετάει Error,
+
+ - η processConstruction() δεν μπλοκάρεται από το MAX_CONSTRUCTION_SITE.
+
+ - [ ] Καθαρισμός FSM calls: Όλα τα checks χρησιμοποιούν this.isHeapReady(this.roomName) και περνούν this.roomName (όχι this.room) στο defenceManager.isWarModeActive(this.roomName).
 - **Crash στο `error on constructionManager (sim): builtMap.filter is not a function at ConstructionManager.processConstruction` ):**
 - [ ] **Live Testing & Verification:** Έλεγχος της ροής pickup → multi-drop delivery → reservation release μέσω `showRoomInfo()` σε πραγματικό δωμάτιο.
   <!-- ΣΧΟΛΙΟ ΣΦΑΛΜΑΤΟΣ:
@@ -92,6 +108,7 @@
 
 ## 🕒 Πρόσφατες Αλλαγές (Auto-generated)
 <!-- GIT_LOG_START -->
+- `66610ff` (2026-12-28) — WIP,Fix construction blueprint processing
 - `ac4e1ae` (2026-12-28) — WIP
 - `c301f78` (2026-12-28) — Guard spawn and logistics checks without spawns
 - `ce7b89f` (2026-12-28) — WIP,update manager.construction
@@ -101,14 +118,13 @@
 - `796dc43` (2026-12-24) — WIP,Namespace FSM state by manager
 - `34b4cb8` (2026-12-23) — WIP, update progress.md
 - `3931cb6` (2026-12-23) — WIP, Reduce no-container role limits
-- `0a66dad` (2026-12-23) — WIP, Adjust no-container role limits
 <!-- GIT_LOG_END -->
 
 ## 📌 Εκκρεμότητες Κώδικα (TODO / FIXME)
 <!-- TODO_START -->
 - [ ] `STUB` `loadRawData()` — εκκρεμεί υλοποίηση (`src/construction/construction.layout.BaseLayout.ts:89`)
 - [ ] `TODO` αν είναι σε swamp χτίσιμο σε rcl=3, αλλιώς RCL=4. (`src/construction/construction.layout.Scorer.ts:165`)
-- [ ] `STUB` `findCriticalPath()` — εκκρεμεί υλοποίηση (`src/construction/manager.construction.ts:315`)
+- [ ] `TODO` για κάθε constuctedStructures να ενημερώνει το this.info[room.name].blueprint (`src/construction/manager.construction.ts:243`)
 - [ ] `TODO` ΝΑ εξεταστεί αν πρέπει η πηγή να έχει ποτέ σχέση με το target. (`src/logistic/manager.logistics.ts:160`)
 - [ ] `TODO` find the nearest metropolisTo send scount (`src/manager.expansion.ts:192`)
 - [ ] `STUB` `run()` — εκκρεμεί υλοποίηση (`src/role/role.base.ts:32`)

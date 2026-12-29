@@ -79,7 +79,7 @@ export class FSM {
       * - Αν το `memory[stateKey]` δεν είχε αρχικοποιηθεί ακόμα, το `prevState` είναι `undefined` (δεν καλείται `onExit`).
       * - Τα hooks εκτελούνται συγχρονικά μέσα στο `transition()`, άρα δεν πρέπει να κάνουν βαριά pathfinding/serialization.
       */
-    transition(context: FSMContext, newState: string, memory: FSMMemory, stateKey = 'fsmState') {
+    transition(context: FSMContext, newState: string, memory: FSMMemory, stateKey = 'fsmState', printToConsole = false) {
         const prevState = memory[stateKey];
         if (prevState === newState) {
             return;
@@ -87,7 +87,9 @@ export class FSM {
 
         if (prevState) {
             this.onExitHooks[prevState]?.(context, prevState, memory, stateKey);
-            //    debugConsole.debugText(stateKey, "Goes from " + prevState + " --> " + newState);
+            if (printToConsole) {
+                debugConsole.debugText(stateKey, "Goes from " + prevState + " --> " + newState);
+            }
         }
 
 

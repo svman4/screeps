@@ -26,8 +26,8 @@ export class ConstructionVisualizer {
     /**
      * Κεντρική μέθοδος σχεδίασης του blueprint
      */
-    drawBlueprint(roomName: string, blueprint: BlueprintStructure[], builtMap: Record<string, string>, currentRCL: number) {
-        if (!blueprint || !Array.isArray(blueprint)) return;
+    drawBlueprint(roomName: string, blueprint: BlueprintStructure[], currentRCL: number) {
+        if (!blueprint) return;
 
         // Πίνακας για να αποθηκεύουμε προσωρινά τα overlays των δρόμων
         const roadOverlays: { s: BlueprintStructure, opacity: number }[] = [];

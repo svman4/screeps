@@ -12,6 +12,8 @@
     - Ολοκλήρωση της μεθόδου updateSpecialContainer για εντοπισμό Recovery & Controller Containers.
     - Πλήρης ενσωμάτωση των MEMORY_KEYS από το αρχείο constants.
     - Κατάργηση hardcoded strings στη διαχείριση μνήμης.
+
+    
 */
 import defenceManager from '@/military/defence/manager.defense';
 import { ConstructionVisualizer } from '@/construction/construction.visualizer';
@@ -41,31 +43,24 @@ export interface BlueprintStructure extends Coordination {
     rcl: number;
     category?: 'critical' | 'logistics' | 'industrial' | string;
     score?: number;
+    /** Δείχνει αν έχει χτιστεί ήδη ή όχι */
     isConstructed?: boolean;
 }
 export const MEMORY_KEYS = {
     ROOT: 'construction',
-    /** κλειδί για τα structures Που έχουν χτιστεί ήδη. */
-    STRUCTURES: 'builtStructures',
-
     /**
-     * κλeid;i για το σχέδιο του room. Που θα χτιστεί καθετί.
-     */
+ * κλειδί για το σχέδιο του room. Που θα χτιστεί καθετί.
+ */
     BLUE_PRINT: 'blueprint',
     /** kleid;i για τη λίστα αναμονής κτισίματος */
     KEY_FOR_CONSTRUCTION_LIST: "constructionRemain",
 }; // end of MEMORY_KEYS
 interface RoomInfoData {
     level?: number;
-    /**
-     * Το σσχέδιο κτισίματος.
-     */
-    [MEMORY_KEYS.BLUE_PRINT]?: BlueprintStructure[];
-    /** Τα ήδη χτισμένα structures */
-    [MEMORY_KEYS.STRUCTURES]?: { [coords: string]: string };
     /** Τα structures που αναμένεται να χτιστουν. */
-    KEY_FOR_CONSTRUCTION_LIST?: BlueprintStructure[];
-
+    [MEMORY_KEYS.KEY_FOR_CONSTRUCTION_LIST]?: BlueprintStructure[];
+    /** Το σχέδιο οικοδόμησης του δωματίου. */
+    [MEMORY_KEYS.BLUE_PRINT]?: BlueprintStructure[];
 } // end of RoomInfoData
 
 const constructionFSM = new FSM({
@@ -76,22 +71,13 @@ const constructionFSM = new FSM({
         const LIMIT_FOR_UPGRADE_TO_NEXT_ERA = 1;
 
 
-        if (!this.checkIfMemoryIsOk(this.roomName)) {
+        if (!this.checkIfMemoryIsOk(this.room.name)) {
             // εφόσον δεν υπάρχει αρχικοποιημένη μνήμη, ξεκινάμε την ανάλυση του δωματίου.
-            const result = this.initRoom(this.roomName);
+            const result = this.initRoom(this.room.name);
             if (result !== OK) {
                 return;
             }
-
         }
-
-        if (defenceManager.isWarModeActive(this.room.name)) {
-            // βρισκόμαστε σε κατάσταση πολέμου.
-            constructionFSM.transition(this, 'warTime', this.room.memory, ROOM_MEMORY_CONSTRUCTION_FSM_STATE_KEY);
-            return constructionFSM.states['warTime'].call(this); // Αμέσως εκτέλεση της νέας εποχής
-        }
-
-
 
         if (
             this.room.controller.level > LIMIT_FOR_UPGRADE_TO_NEXT_ERA
@@ -103,53 +89,59 @@ const constructionFSM = new FSM({
         return;
     },
     'basicEra': function () {
-        if (!this.checkIfMemoryIsOk(this.roomName)) {
+        if (!this.checkIfMemoryIsOk(this.room.name)) {
             /*
             Εφόσον δεν υπάρχει σωστή δομή στο memory πάμε στην αρχική εποχή (early era) για την σωστή αρχικοποίηση */
             constructionFSM.transition(this, 'earlyEra', this.room.memory, ROOM_MEMORY_CONSTRUCTION_FSM_STATE_KEY);
-            return constructionFSM.states['earlyEra'].call(this); // Αμέσως εκτέλεση της νέας εποχής
+            return;
         }
-        if (defenceManager.isWarModeActive(this.roomName)) {
+        if (defenceManager.isWarModeActive(this.room.name)) {
             // βρισκόμαστε σε κατάσταση πολέμου.
-            constructionFSM.transition(this, 'warTime', this.room.memory, ROOM_MEMORY_CONSTRUCTION_FSM_STATE_KEY);
-            return constructionFSM.states['warTime'].call(this); // Αμέσως εκτέλεση της νέας εποχής
+            constructionFSM.transition(this, 'warTime', this.room.memory, ROOM_MEMORY_CONSTRUCTION_FSM_STATE_KEY, true);
+            return;
         }
 
-        if (this.room.controller.level !== this.info[this.roomName].level) {
+
+        if (this.room.controller.level !== this.info[this.room.name].level && this.room.controller.level === 2) {
             // Εφόσον έχει αλλάξει ο level ο controller σημαίνει πως έχουν αλλάξει τα διαθέσιμα structures.
-
-
-
             this.info[this.room.name][MEMORY_KEYS.KEY_FOR_CONSTRUCTION_LIST].push(...this.getCriticalRoads(this.room));
+            this.info[this.room.name][MEMORY_KEYS.KEY_FOR_CONSTRUCTION_LIST].push(...this.getUnlockedStructuresToBuild(this.room));
+            // Υποθέτω απαιτείται ταξινόμηση κατά score για να χτιστούν πρώτα τα πιο χρήσιμα.
+            this.info[this.room.name].level = this.room.controller.level;
+        }
+        this.processConstruction(this.room);
+        // αν η λίστα constructionRemain είναι άδεια τότε
+        //        constructionFSM.transition(this, 'normalEra', this.room.memory, ROOM_MEMORY_CONSTRUCTION_FSM_STATE_KEY, true);
+        return;
+    },
+    'normalEra': function () {
+        if (this.room.controller.level !== this.info[this.room.name].level) {
+            // Εφόσον έχει αλλάξει ο level ο controller σημαίνει πως έχουν αλλάξει τα διαθέσιμα structures.
             this.info[this.room.name][MEMORY_KEYS.KEY_FOR_CONSTRUCTION_LIST].push(...this.getUnlockedStructuresToBuild(this.room));
             this.info[this.room.name].level = this.room.controller.level;
         }
         this.processConstruction(this.room);
-
-        debugConsole.debugObject("ConstructionManager,Basic era", "info", this.info[this.roomName][MEMORY_KEYS.KEY_FOR_CONSTRUCTION_LIST]);
-        // debugConsole.debugText("ConstructionMAnager,basicEra", "constructionRemain length is " + this.info[this.room.name][MEMORY_KEYS.KEY_FOR_CONSTRUCTION_LIST].length);
-
         if (
             this.room.controller.level > CONSTRUCTION_CONSTANT.CONTROLLER_LEVEL_FOR_INDUSTRIAL_ERA &&
             this.info[this.room.name][MEMORY_KEYS.KEY_FOR_CONSTRUCTION_LIST].length === 0
             && this.room.storage &&
             this.room.storage.store.getUsedCapacity() < CONSTRUCTION_CONSTANT.STORAGE_LIMIT_FOR_INDUSTRIAL_ERA
         ) {
-            // ο controller είναι πάνω από level 2
-            constructionFSM.transition(this, 'industrialEra', this.room.memory, ROOM_MEMORY_CONSTRUCTION_FSM_STATE_KEY);
-            return constructionFSM.states['industrialEra'].call(this); // Αμέσως εκτέλεση της νέας εποχής
+
+            constructionFSM.transition(this, 'industrialEra', this.room.memory, ROOM_MEMORY_CONSTRUCTION_FSM_STATE_KEY, true);
+            return; // Αμέσως εκτέλεση της νέας εποχής
         }
 
     },
     'industrialEra': function () {
-        if (!this.checkIfMemoryIsOk(this.roomName)) {
+        if (!this.checkIfMemoryIsOk(this.room.name)) {
             // βρισκόμαστε σε κατάσταση πολέμου.
-            constructionFSM.transition(this, 'earlyEra', this.room.memory, ROOM_MEMORY_CONSTRUCTION_FSM_STATE_KEY);
+            constructionFSM.transition(this, 'earlyEra', this.room.memory, ROOM_MEMORY_CONSTRUCTION_FSM_STATE_KEY, true);
             return constructionFSM.states['earlyEra'].call(this); // Αμέσως εκτέλεση της νέας εποχής
         }
         if (defenceManager.isWarModeActive(this.room)) {
             // βρισκόμαστε σε κατάσταση πολέμου.
-            constructionFSM.transition(this, 'warTime', this.room.memory, ROOM_MEMORY_CONSTRUCTION_FSM_STATE_KEY);
+            constructionFSM.transition(this, 'warTime', this.room.memory, ROOM_MEMORY_CONSTRUCTION_FSM_STATE_KEY, true);
             return constructionFSM.states['warTime'].call(this); // Αμέσως εκτέλεση της νέας εποχής
         }
         //χτίσιμο lab και factory.
@@ -161,22 +153,26 @@ const constructionFSM = new FSM({
         // Απλά αναμονή για λήξη πολέμου.
         if (!defenceManager.isWarModeActive(this.room)) {
             //εφόσον έληξε η πολεμική λειτουργία. Επανερχόμαστε.
-            constructionFSM.transition(this, 'earlyEra', this.room.memory, ROOM_MEMORY_CONSTRUCTION_FSM_STATE_KEY);
+            constructionFSM.transition(this, 'earlyEra', this.room.memory, ROOM_MEMORY_CONSTRUCTION_FSM_STATE_KEY, true);
             return constructionFSM.states['earlyEra'].call(this); // Αμέσως εκτέλεση της νέας εποχής
         }
     } // end of warTime
 }); // end of constructionFSM
 /**
  * CONSTRUCTION MANAGER CLASS
+ * 
+ * Κατά την αρχικοποίηση του δωματίου στο earlyEra'initRoom' δημιουργεί μια εγγραφή στο info με τις πληροφορίες που αφορούν το κάθε δωμάτιο.
+ * Στο info Κάθε δωματίου υπάρχουν τρεις εγγραφές. blueprint Που δείχνει το σχέδιο του δωματίου. που θα χτιστεί καθετί,builtStructures Που δείχνει τι έχει χτιστεί ήδη και το constructionRemain που δείχνει στη τρέχον εποχή, τι απομένει να χτιστεί.
+ *  Το blueprint του δωματίου φορτώνεται κατά το initRoom. Ενω τα άλλα δύο αλλάζουν με το καιρό.
+ * 
+ * 
  */
 class ConstructionManager {
-    public roomName!: string;
+
     public room!: Room;
     public visualizer = new ConstructionVisualizer();
     public layout: BaseLayout;
     public info: Record<string, RoomInfoData>;
-
-
     constructor() {
         this.info = {};
         this.layout = new FileLayout();
@@ -188,6 +184,12 @@ class ConstructionManager {
             return false;
         }
     } // end of checkIfMemory
+    /**
+     * 
+     * @param roomName 
+     * @returns ERR_NAME_EXISTS αν δεν υπάρχει το δωμάτιο που δίνεται.
+     * @returns OK αν έγινε η αρχικοποίηση
+     */
     protected initRoom(roomName: string): number {
         const room: Room = Game.rooms[roomName];
         if (!room) {
@@ -196,9 +198,11 @@ class ConstructionManager {
         if (!this.info[roomName]) {
             this.info[roomName] = {};
         }
-        let blueprint: BlueprintStructure[] = this.layout.getBlueprint(room.name);
+        if (!room.memory.blueprint) {
+            room.memory.blueprint == this.layout.getBlueprint(room.name);
+        }
+
         this.info[room.name].level = room.controller ? room.controller.level : 0;
-        this.info[room.name][MEMORY_KEYS.STRUCTURES] = blueprint;
         this.info[room.name][MEMORY_KEYS.KEY_FOR_CONSTRUCTION_LIST] = [];
 
 
@@ -215,36 +219,39 @@ class ConstructionManager {
             // Αν το room δεν είναι δικό μου ή δεν έχει controller τότε δε χτίζουμε.
             return;
         }
-        this.roomName = roomName;
+
         this.room = room;
+        if (Game.time % CONSTRUCTION_CONSTANT.SCAN_INTERVALS.UPDATE_BUILT_CACHE === 0) {
+            this.updateBuiltCache(room);
+        }
 
         //debugConsole.debugText("Construction", "check for " + roomName);
         constructionFSM.run(this, "earlyEra", room.memory, ROOM_MEMORY_CONSTRUCTION_FSM_STATE_KEY);
         if (this.visualizer)
             this.drawVisuals(room);
-        if (Game.time % CONSTRUCTION_CONSTANT.SCAN_INTERVALS.UPDATE_BUILT_CACHE === 0) {
-            this.updateBuiltCache(room);
-        }
 
     } // end of run(string)
 
     updateBuiltCache(room: Room): void {
         const cache: { [coords: string]: string } = {};
-        const structures: Structure[] = roomCache.in(room.name).structures;
+        const constructedStructures: Structure[] = roomCache.in(room.name).structures;
 
 
-        structures.forEach((s: Structure) => {
+        constructedStructures.forEach((s: Structure) => {
             cache[`${s.pos.x},${s.pos.y}`] = s.structureType;
         });
-        this.info[room.name][MEMORY_KEYS.STRUCTURES] = cache;
-        //const constructionMem = Memory.rooms[room.name][MEMORY_KEYS.ROOT];
-        //constructionMem[MEMORY_KEYS.STRUCTURES] = cache;
+        // TODO για κάθε constuctedStructures να ενημερώνει το this.info[room.name].blueprint
+        //this.info[room.name][MEMORY_KEYS.STRUCTURES] = cache;
+
     } // end of updateBuiildCache
     processConstruction(room: Room): void {
         const cache = roomCache.in(room.name);
         let sites = cache.constructionSites;
+        //The maximum number of construction sites per player is 100.
+        const MAX_CONSTRUCTION_SITES_PER_PLAYER_BY_GAME = 100;
+        const MAX_CONSTRUCTION_SITES = MAX_CONSTRUCTION_SITES_PER_PLAYER_BY_GAME / 3;
 
-        const maxSites = CONSTRUCTION_CONSTANT.MAX_CONSTRUCTION_SITE || 2;
+        const maxSites = CONSTRUCTION_CONSTANT.MAX_CONSTRUCTION_SITE || MAX_CONSTRUCTION_SITES;
 
         if (sites.length >= maxSites) {
             // Εφόσον τα buildingSite είναι περισσότερα ή όσα επιτρέπονται 
@@ -252,6 +259,7 @@ class ConstructionManager {
         }
 
         const constructionInfo = this.info[room.name];
+
         const builtMap = (constructionInfo[MEMORY_KEYS.BLUE_PRINT] || {}) as BlueprintStructure[];
         const constructionRemain = builtMap
             .filter(str => str.isConstructed === false);
@@ -266,7 +274,7 @@ class ConstructionManager {
         remainingQuota = this.buildStructures(room, constructionRemain, remainingQuota);
         //console.log("start "+ remainingQuota + " "+startingRemainingQuota);
         if (startingRemainingQuota === remainingQuota) {
-            const remainQuotaForDefence = 100;
+            const remainQuotaForDefence = MAX_CONSTRUCTION_SITES;
             // Θέλουμε να χτίζει μονομιάς όλα τα αμυντικά κτίρια.
             remainingQuota = this.buildDefenses(room, constructionRemain, remainQuotaForDefence);
             if (remainingQuota != remainQuotaForDefence) {
@@ -277,7 +285,7 @@ class ConstructionManager {
             //  console.log("roads "+ remainingQuota + " "+startingRemainingQuota);
         }
         if (startingRemainingQuota === remainingQuota) {
-            const remainQuotaForRoads = 100;
+            const remainQuotaForRoads = MAX_CONSTRUCTION_SITES;
             //console.log("Defence " +remainingQuota + " "+startingRemainingQuota);
             // Θέλουμε να χτίζει μονομιάς όλους τους δρόμους στο τρέχον rcl.
             this.buildRoads(room, constructionRemain, remainQuotaForRoads);
@@ -289,20 +297,26 @@ class ConstructionManager {
      */
     private getCriticalRoads(room: Room): BlueprintStructure[] {
 
-        const blueprint = this.info[room.name][MEMORY_KEYS.STRUCTURES] as BlueprintStructure[];// room.memory[MEMORY_KEYS.ROOT][MEMORY_KEYS.BLUE_PRINT];
+        const blueprint = this.info[room.name][MEMORY_KEYS.BLUE_PRINT] as BlueprintStructure[];// room.memory[MEMORY_KEYS.ROOT][MEMORY_KEYS.BLUE_PRINT];
         const roads = blueprint.filter((s: { type: string; }) => s.type === 'road');
-        debugConsole.debugText("Construction,getCriticalRoads", "found " + roads.length + " roads");
+        //debugConsole.debugText("Construction,getCriticalRoads", "found " + roads.length + " roads");
 
         const storagePlace = blueprint.find((s: BlueprintStructure) => s.type === STRUCTURE_STORAGE) as Coordination;
-        const placeOfstorage: Coordination = storagePlace ? storagePlace : { x: 25, y: 25 }; // Ο χώρος που θα μπει το storage
+        /** Ο χώρος που θα μπει το storage */
+        const placeOfstorage: Coordination = storagePlace ? storagePlace : { x: 25, y: 25 };
 
         const firstSpawnPlace = blueprint.find((s: BlueprintStructure) => s.type === STRUCTURE_SPAWN) as Coordination;
-
-        const placeOfFirstSpawn: Coordination = firstSpawnPlace ? firstSpawnPlace : { x: 25, y: 25 }; // Ο χώρος που θα μπει το spawn
+        /**Ο χώρος που θα μπει το spawn */
+        const placeOfFirstSpawn: Coordination = firstSpawnPlace ? firstSpawnPlace : { x: 25, y: 25 };
         const containersPlace = blueprint.filter((s: BlueprintStructure) => s.type === STRUCTURE_CONTAINER) as Coordination[];
-        const placeOfContainers: Coordination[] = containersPlace ? containersPlace : []; // ο χώρος που θα βρίσκονται τα containers (Πηγών και controller)
+        /**ο χώρος που θα βρίσκονται τα containers (Πηγών και controller) */
+        const placeOfContainers: Coordination[] = containersPlace ? containersPlace : []; // 
 
-        const criticalRoads = this.findCriticalPath(roads, placeOfstorage, placeOfFirstSpawn, placeOfContainers);
+        const criticalRoads = this.findCriticalPath(
+            roads,
+            placeOfstorage,
+            placeOfFirstSpawn,
+            placeOfContainers);
 
         debugConsole.debugText("Construction,getCriticalRoads", "found " + criticalRoads.length + " critical roads");
 
@@ -311,18 +325,23 @@ class ConstructionManager {
         return criticalRoads;
 
     } // end of getCriticalRoads
-    private findCriticalPath(roads: BlueprintStructure[], placeOfStorage: Coordination, placeOfSpawn: Coordination, placeOfContainers: Coordination[]): BlueprintStructure[] {
-        throw new Error(`[BaseLayout] loadRawData not implemented for ${this.constructor.name}`);
+    private findCriticalPath(roads: BlueprintStructure[], center: Coordination, placeOfSpawn: Coordination, placeOfContainers: Coordination[]): BlueprintStructure[] {
+
+        /*
+         TODO χρειάζεται υλοποίηση. Θα πρέπει να βρίσκεται τα μονοπάτια που ενώνουν το center με τα σημεία ενδιαφέροντος. Spawn, placeOfContainers Κτλ.
+        */
+        return [];
+
     }
     /**
      * 
      * @param room 
-     * @param fullPlan 
+     * @param needContructionList 
      * @param quota  Πόσα sites έχουμε τη δυνατότητα να τοποθετήσουμε.
      * @returns επιστρέφει πόσα sites μπορούμε να τοποθετήσουμε ακόμα.
      */
-    private buildStructures(room: Room, fullPlan: BlueprintStructure[], quota: number): number {
-        const structures = fullPlan.filter(s => !['road', 'rampart', 'constructedWall'].includes(s.type));
+    private buildStructures(room: Room, needContructionList: BlueprintStructure[], quota: number): number {
+        const structures = needContructionList.filter(s => !['road', 'rampart', 'constructedWall'].includes(s.type));
 
         for (const s of structures) {
             if (quota <= 0) {
@@ -333,8 +352,9 @@ class ConstructionManager {
         return quota;
     } // end of buildStructures
 
-    private buildDefenses(room: Room, fullPlan: BlueprintStructure[], quota: number): number {
-        const defenses = fullPlan.filter(s => ['rampart', 'constructedWall'].includes(s.type));
+    private buildDefenses(room: Room, needContructionList: BlueprintStructure[], quota: number): number {
+        const defenses = needContructionList
+            .filter(s => ['rampart', 'constructedWall'].includes(s.type));
         let placed = 0;
         for (const s of defenses) {
             if (placed >= quota) break;
@@ -343,8 +363,8 @@ class ConstructionManager {
         return quota - placed;
     } // end of buildDefences
 
-    private buildRoads(room: Room, fullPlan: BlueprintStructure[], quota: number): number {
-        const roads = fullPlan.filter(s => s.type === 'road');
+    private buildRoads(room: Room, needContructionList: BlueprintStructure[], quota: number): number {
+        const roads = needContructionList.filter(s => s.type === 'road');
         let placed = 0;
         for (const s of roads) {
             if (placed >= quota) break;
@@ -359,7 +379,7 @@ class ConstructionManager {
         const structureType = this.mapType(type);
         const res = room.createConstructionSite(x, y, structureType);
         if (res === OK) {
-            console.log(`[Construction] ${this.roomName}: Placed ${type} at ${x},${y}`);
+            console.log(`[Construction] ${this.room.name}: Placed ${type} at ${x},${y}`);
             return true;
         }
         return false;
@@ -390,20 +410,20 @@ class ConstructionManager {
         if (!this.layout) {
             return;
         }
-        const blueprint = this.info[room.name][MEMORY_KEYS.BLUE_PRINT] as BlueprintStructure[];
+        let blueprint = (this.info[room.name][MEMORY_KEYS.BLUE_PRINT] as BlueprintStructure[]);
         // debugConsole.debugObject("Construction visuals", "blueprint", blueprint);
+
         if (!blueprint) {
             return;
         }
 
         const currentRCL = room.controller ? room.controller.level : 0;
 
-        // Ανάκτηση του builtMap από τη μνήμη (όπως γίνεται και στην processConstruction)
-        const constructionMem = Memory.rooms[this.roomName][MEMORY_KEYS.ROOT] || {};
-        const builtMap = constructionMem[MEMORY_KEYS.STRUCTURES] || {};
+
+        //const builtMap = blueprint.filter(bSites => bSites.isConstructed===true) as BlueprintStructure[];
 
 
-        this.visualizer.drawBlueprint(room.name, blueprint, builtMap, currentRCL);
+        this.visualizer.drawBlueprint(room.name, blueprint, this.info[room.name].level || 1);
 
 
     }
